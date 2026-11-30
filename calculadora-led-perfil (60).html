@@ -6657,7 +6657,12 @@ function bomRevHint(){
   var val = (document.getElementById('bom-rev-search')||{value:''}).value.trim().toLowerCase();
   var hint = document.getElementById('bom-rev-hint');
   if(!_bom){ hint.textContent='Requer planilha de Estruturas carregada'; hint.style.color='var(--g400)'; return; }
-  if(!val){ hint.textContent='Digite um PN ou descrição do componente'; hint.style.color='var(--g400)'; return; }
+  if(!val){
+    hint.textContent='Digite um PN ou descrição do componente'; hint.style.color='var(--g400)';
+    var revRes = document.getElementById('bom-rev-result');
+    if(revRes){ revRes.style.display='none'; revRes.innerHTML=''; }
+    return;
+  }
   var count = _bomRevMatches(val).length;
   hint.style.color = count ? 'var(--g500)' : 'var(--red)';
   hint.textContent = count ? count+' produto'+(count>1?'s':'')+' utiliza'+(count>1?'m':'')+' esse componente' : 'Componente não encontrado em nenhum produto';
@@ -7913,6 +7918,7 @@ function openNewAmostra(){
   document.getElementById('ams-title-display').textContent='Nova Amostra';
   document.getElementById('ams-fase-badge').textContent='BOM';
   document.getElementById('ams-del-btn').style.display='none';
+  var pnBadge=document.getElementById('ams-pn-saldo'); if(pnBadge) pnBadge.style.display='none';
   _buildFasePicker(); _buildFaseTable();
   // Ativar auto-preenchimento de descrição via PN do BOM
   _setupAmsPnAutofill();
@@ -7940,7 +7946,41 @@ function openAmostra(id){
   _buildFasePicker(); _buildFaseTable();
   // Ativar auto-preenchimento de descrição via PN do BOM
   _setupAmsPnAutofill();
+  // Mostrar saldo do PN já preenchido
+  amsPnCheck();
   document.getElementById('ams-modal-overlay').style.display='';
+}
+
+function amsPnCheck(){
+  var pn = (document.getElementById('ams-pn')||{value:''}).value.trim();
+  var badge = document.getElementById('ams-pn-saldo');
+  if(!badge) return;
+  if(!pn){ badge.style.display='none'; return; }
+  if(!_mrp){ badge.style.display='none'; return; }
+  // Busca case-insensitive
+  var entry = _mrp[pn]||_mrp[pn.toUpperCase()]||_mrp[pn.toLowerCase()]||null;
+  if(!entry){
+    var keys=Object.keys(_mrp);
+    for(var i=0;i<keys.length;i++){
+      if(keys[i].toUpperCase()===pn.toUpperCase()){ entry=_mrp[keys[i]]; break; }
+    }
+  }
+  if(!entry){
+    badge.style.display='block';
+    badge.style.background='#f3f4f6'; badge.style.color='#6b7280'; badge.style.border='1px solid #d1d5db';
+    badge.textContent='⚠ PN não encontrado no MRP — verifique o código';
+    return;
+  }
+  var saldo = entry.saldo_t||0;
+  if(saldo>0){
+    badge.style.display='block';
+    badge.style.background='#f0fdf4'; badge.style.color='#166534'; badge.style.border='1px solid #bbf7d0';
+    badge.textContent='✓ Saldo disponível: '+saldo.toLocaleString('pt-BR')+' unid. em estoque';
+  } else {
+    badge.style.display='block';
+    badge.style.background='#fff7ed'; badge.style.color='#9a3412'; badge.style.border='1px solid #fed7aa';
+    badge.textContent='⚠ Sem saldo em estoque — verifique necessidade de compra';
+  }
 }
 
 function _setupAmsPnAutofill(){
@@ -9852,14 +9892,18 @@ function exportAmostrasXLS(){
   if(!_amostras||!_amostras.length){showPopup('Sem dados','Nenhuma amostra cadastrada.','warn');return;}
   _loadSheetJSStyle(function(){
     var X=window.XLSXStyle||window.XLSX;
-    var hdrs=['PN Audax','Descrição','Cliente','Engenheiro','País Destino','Projeto','Fase Atual','Quantidade','Solicitação','Prazo','Dias de Ciclo','Observações','Atualizado'];
+    var hdrs=['PN Audax','Descrição','Cliente','Engenheiro','País Destino','Projeto','Fase Atual','Quantidade','Solicitação','Prazo','Data Conclusão','Dias de Ciclo','Observações','Atualizado'];
     var ncols=hdrs.length;
     var wsData=[];
     _xlInsertTitle(wsData,'Controle de Amostras',ncols);
     wsData.push(hdrs.map(function(h){return _xlCell(h,true,_AUDAX_ORANGE,_AUDAX_WHITE,true,true);}));
     var faseMap={bom:'BOM',compras:'Compras',producao:'Produção',qualidade:'Qualidade',expedicao:'Expedição',concluido:'Concluído'};
     _amostras.forEach(function(a,i){
-      var bg=i%2===0?'FFF8F4':_AUDAX_WHITE; // laranja claro alternado para amostras
+      var bg=i%2===0?'FFF8F4':_AUDAX_WHITE;
+      // Formatar datas para pt-BR
+      function _fmtDate(d){ if(!d) return ''; try{ return new Date(d+'T00:00:00').toLocaleDateString('pt-BR'); }catch(e){ return d; } }
+      var conclusaoBg = a.dataConclusao ? 'F0FDF4' : bg; // verde clarinho se concluída
+      var conclusaoColor = a.dataConclusao ? '166534' : '000000';
       wsData.push([
         _xlCell(a.pn,true,bg,_AUDAX_DARK,false,true),
         _xlCell(a.descricao,false,bg,'000000',false,true),
@@ -9869,11 +9913,12 @@ function exportAmostrasXLS(){
         _xlCell(a.projeto,false,bg,'000000',false,true),
         _xlCell(faseMap[a.faseAtual]||a.faseAtual,false,bg,'000000',true,true),
         _xlCell(a.qtd,false,bg,'000000',true,true),
-        _xlCell(a.solicitacao,false,bg,'000000',true,true),
-        _xlCell(a.prazo,false,bg,'000000',true,true),
-        _xlCell(a.cicloDias!==undefined?a.cicloDias:'',false,bg,'000000',true,true),
+        _xlCell(_fmtDate(a.solicitacao),false,bg,'000000',true,true),
+        _xlCell(_fmtDate(a.prazo),false,bg,'000000',true,true),
+        _xlCell(_fmtDate(a.dataConclusao),true,conclusaoBg,conclusaoColor,true,true),
+        _xlCell(a.cicloDias!==undefined?a.cicloDias+' dias':'',false,bg,'000000',true,true),
         _xlCell(a.obs,false,bg,'000000',false,true),
-        _xlCell(a.atualizado,false,bg,'000000',true,true)
+        _xlCell(_fmtDate(a.atualizado),false,bg,'000000',true,true)
       ]);
     });
     var ws=X.utils.aoa_to_sheet(wsData);
@@ -9881,7 +9926,7 @@ function exportAmostrasXLS(){
       {s:{r:0,c:0},e:{r:0,c:ncols-1}},
       {s:{r:1,c:0},e:{r:1,c:ncols-1}}
     ];
-    _xlColW(ws,[18,30,22,18,15,25,14,10,12,12,12,35,14]);
+    _xlColW(ws,[18,30,22,18,15,25,14,10,14,14,16,14,35,14]);
     var wb=X.utils.book_new();
     X.utils.book_append_sheet(wb,ws,'Amostras');
     X.writeFile(wb,'AUDAX_Amostras_'+new Date().toISOString().slice(0,10)+'.xlsx',{cellStyles:true,type:'binary'});
@@ -10943,7 +10988,8 @@ setInterval(_checkSextaFeira, 60000);
         </div>
         <div class="pm-field">
           <label>PN Audax</label>
-          <input type="text" id="ams-pn" placeholder="Ex: 80602200100">
+          <input type="text" id="ams-pn" placeholder="Ex: 80602200100" oninput="amsPnCheck()">
+          <div id="ams-pn-saldo" style="display:none;margin-top:4px;font-size:11px;padding:4px 8px;border-radius:5px;font-weight:500"></div>
         </div>
         <div class="pm-field pm-col2" style="grid-column:3/4">
           <label>Quantidade de Peças</label>
