@@ -5054,11 +5054,31 @@ setInterval(_checkSextaFeira, 60000);
             <div class="rel-chart-title">Amostras por País de Destino</div>
             <div style="font-size:11px;color:var(--g500);margin-bottom:8px">Quantidade de amostras concluídas no mês por país</div>
             <div class="rel-chart-wrap" style="height:220px"><canvas id="rel-chart-pais-ams"></canvas></div>
+            <div class="bom-tbl-wrap" style="margin-top:12px">
+              <table class="bom-tbl">
+                <thead><tr>
+                  <th class="bom-th bom-th-base">País</th>
+                  <th class="bom-th bom-th-base" style="width:100px">Qtd Amostras</th>
+                  <th class="bom-th bom-th-base" style="width:80px">% do total</th>
+                </tr></thead>
+                <tbody id="rel-pais-ams-table"></tbody>
+              </table>
+            </div>
           </div>
           <div class="rel-chart-card">
             <div class="rel-chart-title">Peças por País de Destino</div>
             <div style="font-size:11px;color:var(--g500);margin-bottom:8px">Quantidade de peças (unid.) por país de destino</div>
             <div class="rel-chart-wrap" style="height:220px"><canvas id="rel-chart-pais-pecas"></canvas></div>
+            <div class="bom-tbl-wrap" style="margin-top:12px">
+              <table class="bom-tbl">
+                <thead><tr>
+                  <th class="bom-th bom-th-base">País</th>
+                  <th class="bom-th bom-th-base" style="width:100px">Qtd Peças</th>
+                  <th class="bom-th bom-th-base" style="width:80px">% do total</th>
+                </tr></thead>
+                <tbody id="rel-pais-pecas-table"></tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -10142,9 +10162,40 @@ function _relGerarComDados(mes, ano){
       paisPecasLabels.map(function(k){return paisPecasMap[k];}),
       {colors: PAIS_COLORS});
   }
+  _relPaisTable('rel-pais-ams-table',   paisAmsLabels,   paisAmsMap,   PAIS_COLORS);
+  _relPaisTable('rel-pais-pecas-table', paisPecasLabels, paisPecasMap, PAIS_COLORS);
 
   document.getElementById('rel-empty').style.display='none';
   document.getElementById('rel-content').style.display='';
+}
+
+// Tabela País | Qtd | % do total (abaixo dos gráficos de país)
+function _relPaisTable(tbodyId, labels, map, colors){
+  var tb=document.getElementById(tbodyId);
+  if(!tb) return;
+  var total=0;
+  labels.forEach(function(k){ total+=map[k]; });
+  if(!labels.length || total<=0){
+    tb.innerHTML='<tr><td colspan="3" class="bom-loading">Sem dados no período.</td></tr>';
+    return;
+  }
+  var rows=labels.map(function(k,i){
+    var cls=i%2===0?'bom-tr-odd':'bom-tr-even';
+    var cor=colors[i%colors.length];
+    var pct=(map[k]/total*100).toFixed(1).replace('.',',');
+    return '<tr class="'+cls+'">'
+      +'<td class="bom-td" style="font-size:11px;font-weight:600">'
+      +'<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:'+cor+';margin-right:7px"></span>'+k+'</td>'
+      +'<td class="bom-td bom-td-num" style="font-size:11px;font-weight:700;color:var(--blue)">'+map[k].toLocaleString('pt-BR')+'</td>'
+      +'<td class="bom-td bom-td-num" style="font-size:11px">'+pct+'%</td>'
+      +'</tr>';
+  });
+  rows.push('<tr>'
+    +'<td class="bom-td" style="font-size:11px;font-weight:700;border-top:2px solid var(--g200)">Total</td>'
+    +'<td class="bom-td bom-td-num" style="font-size:11px;font-weight:700;border-top:2px solid var(--g200)">'+total.toLocaleString('pt-BR')+'</td>'
+    +'<td class="bom-td bom-td-num" style="font-size:11px;font-weight:700;border-top:2px solid var(--g200)">100%</td>'
+    +'</tr>');
+  tb.innerHTML=rows.join('');
 }
 
 function _relChart(id, type, labels, data, opts){
@@ -10664,13 +10715,14 @@ function relSalvarPDF(){
       allowTaint: true,
       imageTimeout: 15000,
     }).then(function(canvas){
-      // Dimensões A4 landscape em mm
-      var PAGE_W = 297, PAGE_H = 210;
-      var MARGIN = 12; // mm
+      // Dimensões A4 retrato em mm
+      var PAGE_W = 210, PAGE_H = 297;
+      var MARGIN = 6;  // mm — margens laterais
+      var MARGIN_B = 6; // mm — respiro inferior acima do rodapé
       var HEADER_H = 18; // mm reservado para cabeçalho
       var FOOTER_H = 8;  // mm reservado para rodapé
       var contentW = PAGE_W - MARGIN * 2;
-      var contentH = PAGE_H - HEADER_H - FOOTER_H - MARGIN; // área útil por página
+      var contentH = PAGE_H - HEADER_H - FOOTER_H - MARGIN_B - 1; // área útil por página
 
       // Calcular escala para caber na largura
       var imgW = canvas.width;
@@ -10680,7 +10732,7 @@ function relSalvarPDF(){
       var printH = (imgH * 25.4 / 96) * ratio;
 
       var pdf = new window.jspdf.jsPDF({
-        orientation: 'landscape',
+        orientation: 'portrait',
         unit: 'mm',
         format: 'a4',
         compress: true,
