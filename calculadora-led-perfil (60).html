@@ -815,6 +815,25 @@ mark.bom-hl{background:#fff3c4;color:#92400e;border-radius:2px;padding:0 1px;fon
 .rel-topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 0 18px}
 .rel-chart-card{background:var(--white);border:1px solid var(--g200);border-radius:10px;padding:18px 20px;box-shadow:0 1px 4px rgba(0,0,0,.05)}
 .rel-chart-wrap{position:relative;height:220px;width:100%}
+/* ── Relatório da Peça Montada (sub-aba Amostras) ── */
+.rp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:12px}
+.rp-c2{grid-column:span 2}.rp-c4{grid-column:1/-1}
+@media(max-width:900px){.rp-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.rp-grid{grid-template-columns:1fr}.rp-c2{grid-column:auto}}
+.rp-lbl{font-size:10px;font-weight:700;color:var(--g500);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px}
+.rp-chk-wrap{display:flex;flex-wrap:wrap;gap:8px 20px}
+.rp-chk{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--g700);cursor:pointer;user-select:none}
+.rp-chk input{width:15px;height:15px;accent-color:var(--blue);cursor:pointer;margin:0}
+.rp-btn-sec{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:var(--g50);border:1px solid var(--g200);border-radius:8px;font-family:'Barlow',sans-serif;font-size:12px;font-weight:700;color:var(--g600);cursor:pointer}
+.rp-btn-sec:hover{background:var(--g100)}
+.rp-fotos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:12px}
+.rp-foto{position:relative;border:1px solid var(--g200);border-radius:8px;overflow:hidden;background:var(--white);display:flex;flex-direction:column}
+.rp-foto img{width:100%;height:150px;object-fit:cover;display:block;background:var(--g100)}
+.rp-foto input{border:none;border-top:1px solid var(--g200);padding:7px 9px;font-size:11.5px;font-family:'Barlow',sans-serif;outline:none;width:100%;box-sizing:border-box}
+.rp-foto-rm{position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;border:none;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1;cursor:pointer;padding:0}
+.rp-foto-rm:hover{background:var(--red)}
+.pm-field input.rp-readonly{background:var(--g50);color:var(--g700)}
+
 .rel-chart-title{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--g800);letter-spacing:.03em;margin-bottom:4px;text-transform:uppercase}
 
 </style>
@@ -4832,6 +4851,10 @@ setInterval(_checkSextaFeira, 60000);
         <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="3" width="4" height="18"/><rect x="10" y="8" width="4" height="13"/><rect x="2" y="13" width="4" height="8"/></svg>
         Gráficos
       </button>
+      <button class="bom-subtab" id="amst-relpeca" onclick="amsSubTab('relpeca',this)">
+        <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Relatório da Peça
+      </button>
 
     </div>
 
@@ -4959,6 +4982,147 @@ setInterval(_checkSextaFeira, 60000);
       </div>
 
     </div><!-- /amsp-graficos -->
+
+    <!-- Sub-painel Relatório da Peça Montada -->
+    <div id="amsp-relpeca" style="display:none;padding:20px 0">
+      <div class="rel-topbar" style="padding-top:0">
+        <div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:700;color:var(--g800)">Relatório da Peça Montada</div>
+          <div style="font-size:12px;color:var(--g500);margin-top:2px">Preencha os dados medidos na peça montada e gere o PDF do relatório técnico.</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="rp-btn-sec" onclick="rpLimpar()">Limpar</button>
+          <button type="button" class="proj-new-btn" onclick="rpGerarPDF()">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Gerar PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 1. Identificação -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">1 · Identificação da Peça</div>
+        <div class="rp-grid">
+          <div class="pm-field rp-c4">
+            <label>Preencher a partir de uma amostra cadastrada (opcional)</label>
+            <select id="rp-amostra-sel" onchange="rpPreencherAmostra()"><option value="">— Preencher manualmente —</option></select>
+          </div>
+          <div class="pm-field"><label>PN Audax</label><input type="text" id="rp-pn" placeholder="Ex: 80602200100" onchange="rpPnLookup()"></div>
+          <div class="pm-field rp-c2"><label>Descrição</label><input type="text" id="rp-desc" placeholder="Descrição da peça"></div>
+          <div class="pm-field"><label>Cliente</label><input type="text" id="rp-cliente" placeholder="Nome do cliente"></div>
+          <div class="pm-field rp-c2"><label>Projeto / Amostra</label><input type="text" id="rp-projeto" placeholder="Nome do projeto"></div>
+          <div class="pm-field"><label>Qtd. montada</label><input type="number" id="rp-qtd" min="0" placeholder="Ex: 5"></div>
+          <div class="pm-field"><label>Nº de série / Lote</label><input type="text" id="rp-lote" placeholder="Opcional"></div>
+          <div class="pm-field rp-c2"><label>Responsável pelo ensaio</label><input type="text" id="rp-resp" placeholder="Nome"></div>
+          <div class="pm-field"><label>Data do ensaio</label><input type="date" id="rp-data"></div>
+        </div>
+      </div>
+
+      <!-- 2. Medições elétricas -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">2 · Medições Elétricas</div>
+        <div class="rp-grid">
+          <div class="pm-field">
+            <label>Alimentação</label>
+            <select id="rp-alim" onchange="rpToggleAlim()">
+              <option value="CC">CC (corrente contínua)</option>
+              <option value="CA">CA (corrente alternada)</option>
+            </select>
+          </div>
+          <div class="pm-field"><label>Tensão medida (V)</label><input type="number" step="any" id="rp-tensao" placeholder="Ex: 12" oninput="rpCalc()"></div>
+          <div class="pm-field">
+            <label>Corrente medida</label>
+            <div style="display:flex;gap:6px">
+              <input type="number" step="any" id="rp-corrente" placeholder="Ex: 350" oninput="rpCalc()" style="flex:1;min-width:0">
+              <select id="rp-corrente-un" onchange="rpCalc()" style="width:76px"><option value="mA">mA</option><option value="A">A</option></select>
+            </div>
+          </div>
+          <div class="pm-field" id="rp-fp-wrap" style="display:none"><label>Fator de potência (FP)</label><input type="number" step="any" min="0" max="1" id="rp-fp" value="1" oninput="rpCalc()"></div>
+          <div class="pm-field"><label>Potência nominal (W) — opcional</label><input type="number" step="any" id="rp-pot-nom" placeholder="Ex: 4" oninput="rpCalc()"></div>
+          <div class="bd-kpi-row rp-c4" style="margin-top:2px">
+            <div class="bd-kpi orange"><div class="kl">Potência calculada</div><div class="kv" id="rp-pot-out">—</div><div class="ku" id="rp-pot-formula">W  (P = V × I)</div></div>
+            <div class="bd-kpi"><div class="kl">Desvio vs potência nominal</div><div class="kv" id="rp-dev-out">—</div><div class="ku">informe a potência nominal para calcular</div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Características do LED -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">3 · Características do LED <span style="font-weight:500;color:var(--g400);text-transform:none;letter-spacing:0">(opcional)</span></div>
+        <div class="rp-grid">
+          <div class="pm-field"><label>Qtd. de LEDs</label><input type="number" min="0" id="rp-led-qtd" placeholder="Ex: 36"></div>
+          <div class="pm-field"><label>Temperatura de cor (K)</label><input type="number" min="0" id="rp-tcor" placeholder="Ex: 4000" ></div>
+          <div class="pm-field"><label>Fluxo luminoso medido (lm)</label><input type="number" step="any" min="0" id="rp-lumens" placeholder="Ex: 480" oninput="rpCalc()"></div>
+          <div class="pm-field"><label>Eficácia (lm/W) — automática</label><input type="text" id="rp-efic" class="rp-readonly" readonly placeholder="calculada"></div>
+          <div class="pm-field"><label>Grau de proteção (IP)</label><input type="text" id="rp-ip" placeholder="Ex: IP65"></div>
+        </div>
+      </div>
+
+      <!-- 4. Dimensional e chicote -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">4 · Dimensional e Chicote</div>
+        <div class="rp-grid">
+          <div class="pm-field"><label>Comprimento total da lâmpada (mm)</label><input type="number" step="any" min="0" id="rp-comp" placeholder="Ex: 600"></div>
+          <div class="pm-field"><label>Comprimento do chicote (mm)</label><input type="number" step="any" min="0" id="rp-chicote-comp" placeholder="Ex: 300"></div>
+          <div class="pm-field"><label>Bitola dos fios</label><input type="text" id="rp-bitola" placeholder="Ex: 22 AWG"></div>
+          <div class="pm-field"><label>Cor dos fios</label><input type="text" id="rp-cor-fios" placeholder="Ex: vermelho / preto"></div>
+          <div class="rp-c4">
+            <div class="rp-lbl">Modelo do chicote</div>
+            <div class="rp-chk-wrap" id="rp-chicote-opts"></div>
+          </div>
+          <div class="pm-field rp-c4"><label>Detalhe / modelo do chicote</label><input type="text" id="rp-chicote-det" placeholder="Ex: 2 vias, terminal Faston 6,3 mm, termorretrátil 3:1 de 20 mm"></div>
+        </div>
+      </div>
+
+      <!-- 5. Inspeção e resultado -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">5 · Inspeção e Resultado</div>
+        <div class="rp-grid">
+          <div class="rp-c4">
+            <div class="rp-lbl">Checklist de inspeção (marque o que estiver conforme)</div>
+            <div class="rp-chk-wrap" id="rp-check-opts"></div>
+          </div>
+          <div class="pm-field rp-c2">
+            <label>Resultado final</label>
+            <select id="rp-resultado">
+              <option value="">— Selecione —</option>
+              <option value="aprovada">Aprovada</option>
+              <option value="restricao">Aprovada com restrição</option>
+              <option value="reprovada">Reprovada</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Fotos -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">6 · Fotos da Peça Montada</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap">
+          <label class="rp-btn-sec" style="margin:0">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            Adicionar fotos
+            <input type="file" id="rp-foto-input" accept="image/*" multiple style="display:none" onchange="rpAddFotos(this)">
+          </label>
+          <span style="font-size:11px;color:var(--g500)"><span id="rp-fotos-cnt">0 / 6</span> · as imagens são reduzidas automaticamente para manter o PDF leve</span>
+        </div>
+        <div class="rp-fotos" id="rp-fotos"></div>
+      </div>
+
+      <!-- 7. Observações -->
+      <div class="rel-chart-card" style="margin-bottom:16px">
+        <div class="rel-chart-title">7 · Observações</div>
+        <div class="pm-field" style="margin-top:10px">
+          <textarea id="rp-obs" rows="3" placeholder="Anotações da montagem, desvios encontrados, recomendações…"></textarea>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button type="button" class="proj-new-btn" onclick="rpGerarPDF()">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          Gerar PDF
+        </button>
+      </div>
+    </div><!-- /amsp-relpeca -->
 
   </div><!-- /tab-amostras -->
 
@@ -9080,13 +9244,14 @@ var _calYear  = new Date().getFullYear();
 var _calMonth = new Date().getMonth();
 
 function amsSubTab(id, btn){
-  ['lista','calendario','graficos'].forEach(function(p){
+  ['lista','calendario','graficos','relpeca'].forEach(function(p){
     var el=document.getElementById('amsp-'+p); if(el) el.style.display=id===p?'':'none';
   });
   document.querySelectorAll('#tab-amostras .bom-subtab').forEach(function(b){ b.classList.remove('active'); });
   btn.classList.add('active');
   if(id==='calendario'){ _loadAmostras(function(){ renderAmsCalendar(); }); }
   if(id==='graficos')  { _loadAmostras(function(){ renderAmsGraficos(); }); }
+  if(id==='relpeca')   { relPecaInit(); }
 
 }
 function amsCalNav(dir){
@@ -9100,6 +9265,515 @@ function amsCalToday(){
   _calYear=new Date().getFullYear();_calMonth=new Date().getMonth();
   document.getElementById('ams-cal-detail').style.display='none';
   renderAmsCalendar();
+}
+
+// ══════════════════════════════════════════════════════════
+// RELATÓRIO DA PEÇA MONTADA (sub-aba de Amostras)
+// Preenchimento manual → PDF A4 retrato (jsPDF, desenhado direto)
+// Não grava nada no Supabase.
+// ══════════════════════════════════════════════════════════
+var RP_CHICOTE = [
+  {k:'terminal',  t:'Terminal'},
+  {k:'termo',     t:'Termorretrátil'},
+  {k:'conector',  t:'Conector'},
+  {k:'estanhado', t:'Ponta estanhada'},
+  {k:'solda',     t:'Solda direta na placa'},
+  {k:'vedacao',   t:'Vedação / prensa-cabo'}
+];
+var RP_CHECK = [
+  {k:'acende', t:'Acendimento / continuidade'},
+  {k:'solda',  t:'Soldas e conexões'},
+  {k:'isol',   t:'Isolação / vedação'},
+  {k:'fix',    t:'Fixação do chicote'},
+  {k:'etiq',   t:'Etiqueta / identificação'},
+  {k:'visual', t:'Aspecto visual'}
+];
+var _rpFotos = [], _rpMaxFotos = 6, _rpBuilt = false;
+
+function _rpVal(id){ var el=document.getElementById(id); return el ? String(el.value).trim() : ''; }
+function _rpSet(id, v){ var el=document.getElementById(id); if(el) el.value = (v===undefined||v===null) ? '' : v; }
+function _rpNum(id){
+  var v=_rpVal(id).replace(',','.');
+  if(v==='') return null;
+  var n=parseFloat(v);
+  return isNaN(n) ? null : n;
+}
+function _rpFmt(n, min, max){ return n.toLocaleString('pt-BR',{minimumFractionDigits:min,maximumFractionDigits:max}); }
+function _rpFmtP(p){ return p<1 ? _rpFmt(p,3,3) : _rpFmt(p,2,2); }
+function _rpToday(){
+  var d=new Date(), m=d.getMonth()+1, dd=d.getDate();
+  return d.getFullYear()+'-'+(m<10?'0':'')+m+'-'+(dd<10?'0':'')+dd;
+}
+function _rpDataBR(iso){
+  if(!iso) return '';
+  var p=iso.split('-');
+  return p.length===3 ? p[2]+'/'+p[1]+'/'+p[0] : iso;
+}
+
+function _rpBuildChecks(boxId, arr, prefix){
+  var box=document.getElementById(boxId);
+  if(!box) return;
+  box.innerHTML='';
+  arr.forEach(function(it){
+    var lb=document.createElement('label'); lb.className='rp-chk';
+    var cb=document.createElement('input'); cb.type='checkbox'; cb.id=prefix+it.k;
+    var sp=document.createElement('span'); sp.textContent=it.t;
+    lb.appendChild(cb); lb.appendChild(sp); box.appendChild(lb);
+  });
+}
+
+function relPecaInit(){
+  if(!_rpBuilt){
+    _rpBuildChecks('rp-chicote-opts', RP_CHICOTE, 'rp-ch-');
+    _rpBuildChecks('rp-check-opts',   RP_CHECK,   'rp-ck-');
+    _rpBuilt = true;
+  }
+  if(!_rpVal('rp-data')) _rpSet('rp-data', _rpToday());
+  if(_amostras && _amostras.length){ rpFillSelect(); }
+  else { _loadAmostras(function(){ rpFillSelect(); }); }
+  rpToggleAlim();
+  rpCalc();
+}
+
+function rpFillSelect(){
+  var sel=document.getElementById('rp-amostra-sel');
+  if(!sel) return;
+  var cur=sel.value;
+  sel.innerHTML='';
+  var o0=document.createElement('option'); o0.value=''; o0.textContent='— Preencher manualmente —'; sel.appendChild(o0);
+  var list=[];
+  (_amostras||[]).forEach(function(a,i){ list.push({i:i,a:a}); });
+  list.sort(function(x,y){ return String(y.a.solicitacao||'').localeCompare(String(x.a.solicitacao||'')); });
+  list.forEach(function(it){
+    var a=it.a, o=document.createElement('option');
+    o.value=String(it.i);
+    o.textContent=(a.pn ? a.pn+' — ' : '')+(a.projeto||a.descricao||'Sem nome')+(a.cliente ? ' ('+a.cliente+')' : '');
+    sel.appendChild(o);
+  });
+  sel.value=cur;
+  if(sel.selectedIndex<0) sel.selectedIndex=0;
+}
+
+function rpPreencherAmostra(){
+  var sel=document.getElementById('rp-amostra-sel');
+  if(!sel || sel.value==='') return;
+  var a=_amostras[parseInt(sel.value,10)];
+  if(!a) return;
+  _rpSet('rp-pn', a.pn);
+  _rpSet('rp-desc', a.descricao);
+  _rpSet('rp-cliente', a.cliente);
+  _rpSet('rp-projeto', a.projeto);
+  _rpSet('rp-resp', a.engenheiro);
+  _rpSet('rp-qtd', a.qtd);
+  rpPnLookup();
+}
+
+// Se a descrição estiver vazia, tenta buscar pelo PN no mapa de descrições / MRP
+function rpPnLookup(){
+  var pn=_rpVal('rp-pn');
+  if(!pn || _rpVal('rp-desc')) return;
+  var desc='';
+  if(typeof _descMap!=='undefined' && _descMap){
+    desc=_descMap[pn]||_descMap[pn.toUpperCase()]||'';
+  }
+  if(!desc && typeof _mrp!=='undefined' && _mrp){
+    var e=_mrp[pn]||_mrp[pn.toUpperCase()];
+    if(e && e.desc) desc=e.desc;
+  }
+  if(desc) _rpSet('rp-desc', desc);
+}
+
+function rpToggleAlim(){
+  var ca=_rpVal('rp-alim')==='CA';
+  var w=document.getElementById('rp-fp-wrap');
+  if(w) w.style.display = ca ? '' : 'none';
+  rpCalc();
+}
+
+// Cálculos automáticos (potência, desvio, eficácia)
+function _rpCalc(){
+  var v=_rpNum('rp-tensao'), i=_rpNum('rp-corrente'), un=_rpVal('rp-corrente-un')||'mA';
+  var ca=_rpVal('rp-alim')==='CA';
+  var fp=1;
+  if(ca){ var f=_rpNum('rp-fp'); fp=(f!==null && f>0) ? f : 1; }
+  var iA=(i===null) ? null : (un==='mA' ? i/1000 : i);
+  var p=(v!==null && iA!==null) ? v*iA*fp : null;
+  var pnom=_rpNum('rp-pot-nom');
+  var dev=(p!==null && pnom) ? (p-pnom)/pnom*100 : null;
+  var lm=_rpNum('rp-lumens');
+  var efic=(p && lm) ? lm/p : null;
+  return {v:v,i:i,un:un,iA:iA,ca:ca,fp:fp,p:p,pnom:pnom,dev:dev,lm:lm,efic:efic};
+}
+
+function rpCalc(){
+  var c=_rpCalc();
+  var po=document.getElementById('rp-pot-out');
+  var pf=document.getElementById('rp-pot-formula');
+  var dv=document.getElementById('rp-dev-out');
+  if(po) po.textContent = c.p===null ? '—' : _rpFmtP(c.p)+' W';
+  if(pf) pf.textContent = c.ca ? 'P = V × I × FP' : 'P = V × I';
+  if(dv) dv.textContent = c.dev===null ? '—' : (c.dev>0 ? '+' : '')+_rpFmt(c.dev,1,1)+'%';
+  _rpSet('rp-efic', c.efic===null ? '' : _rpFmt(c.efic,1,1));
+}
+
+// ── Fotos ───────────────────────────────────────────────
+function _rpProcessFoto(file, cb){
+  if(!file || !/^image\//.test(file.type)){ cb(null); return; }
+  var fr=new FileReader();
+  fr.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var MAX=1400, w=img.width, h=img.height;
+      var k=Math.min(1, MAX/Math.max(w,h));
+      var cw=Math.round(w*k), ch=Math.round(h*k);
+      var cv=document.createElement('canvas'); cv.width=cw; cv.height=ch;
+      var cx=cv.getContext('2d');
+      cx.fillStyle='#ffffff'; cx.fillRect(0,0,cw,ch);
+      cx.drawImage(img,0,0,cw,ch);
+      cb({data:cv.toDataURL('image/jpeg',0.85), w:cw, h:ch, cap:''});
+    };
+    img.onerror=function(){ cb(null); };
+    img.src=fr.result;
+  };
+  fr.onerror=function(){ cb(null); };
+  fr.readAsDataURL(file);
+}
+
+function rpAddFotos(input){
+  var files=input.files ? Array.prototype.slice.call(input.files) : [];
+  var livre=_rpMaxFotos-_rpFotos.length;
+  if(livre<=0){
+    showPopup('Limite de fotos','Máximo de '+_rpMaxFotos+' fotos por relatório. Remova uma para adicionar outra.','warn');
+    input.value=''; return;
+  }
+  var cortou=files.length>livre;
+  if(cortou) files=files.slice(0,livre);
+  var idx=0;
+  function next(){
+    if(idx>=files.length){
+      input.value='';
+      rpRenderFotos();
+      if(cortou) showPopup('Limite de fotos','Máximo de '+_rpMaxFotos+' fotos por relatório. Apenas as primeiras foram adicionadas.','warn');
+      return;
+    }
+    _rpProcessFoto(files[idx++], function(res){ if(res) _rpFotos.push(res); next(); });
+  }
+  next();
+}
+
+function rpRemoveFoto(i){ _rpFotos.splice(i,1); rpRenderFotos(); }
+
+function rpRenderFotos(){
+  var box=document.getElementById('rp-fotos');
+  if(!box) return;
+  box.innerHTML='';
+  _rpFotos.forEach(function(f,i){
+    var card=document.createElement('div'); card.className='rp-foto';
+    var im=document.createElement('img'); im.src=f.data; im.alt='Foto '+(i+1);
+    var cap=document.createElement('input'); cap.type='text';
+    cap.placeholder='Legenda da foto '+(i+1)+' (opcional)'; cap.value=f.cap||'';
+    cap.oninput=function(){ f.cap=cap.value; };
+    var rm=document.createElement('button'); rm.type='button'; rm.className='rp-foto-rm';
+    rm.title='Remover foto'; rm.innerHTML='&times;';
+    rm.onclick=function(){ rpRemoveFoto(i); };
+    card.appendChild(im); card.appendChild(rm); card.appendChild(cap);
+    box.appendChild(card);
+  });
+  var cnt=document.getElementById('rp-fotos-cnt');
+  if(cnt) cnt.textContent=_rpFotos.length+' / '+_rpMaxFotos;
+}
+
+function rpLimpar(){
+  if(!confirm('Limpar todos os campos e fotos deste relatório?')) return;
+  var root=document.getElementById('amsp-relpeca');
+  if(!root) return;
+  Array.prototype.forEach.call(root.querySelectorAll('input[type=text],input[type=number],input[type=date],textarea'), function(el){ el.value=''; });
+  Array.prototype.forEach.call(root.querySelectorAll('select'), function(el){ el.selectedIndex=0; });
+  Array.prototype.forEach.call(root.querySelectorAll('input[type=checkbox]'), function(el){ el.checked=false; });
+  _rpFotos=[];
+  _rpSet('rp-data', _rpToday());
+  _rpSet('rp-fp', '1');
+  rpRenderFotos();
+  rpToggleAlim();
+}
+
+function _rpColetar(){
+  var d={
+    c:_rpCalc(),
+    pn:_rpVal('rp-pn'), desc:_rpVal('rp-desc'), cliente:_rpVal('rp-cliente'), projeto:_rpVal('rp-projeto'),
+    qtd:_rpVal('rp-qtd'), lote:_rpVal('rp-lote'), resp:_rpVal('rp-resp'), data:_rpVal('rp-data'),
+    ledQtd:_rpVal('rp-led-qtd'), tcor:_rpNum('rp-tcor'), ip:_rpVal('rp-ip'),
+    comp:_rpNum('rp-comp'), chComp:_rpNum('rp-chicote-comp'),
+    bitola:_rpVal('rp-bitola'), corFios:_rpVal('rp-cor-fios'), chDet:_rpVal('rp-chicote-det'),
+    resultado:_rpVal('rp-resultado'), obs:_rpVal('rp-obs')
+  };
+  d.chicote=RP_CHICOTE.map(function(it){
+    var e=document.getElementById('rp-ch-'+it.k); return {t:it.t, ok:!!(e && e.checked)};
+  });
+  d.insp=RP_CHECK.map(function(it){
+    var e=document.getElementById('rp-ck-'+it.k); return {t:it.t, ok:!!(e && e.checked)};
+  });
+  return d;
+}
+
+// ── Geração do PDF ──────────────────────────────────────
+function rpGerarPDF(){
+  if(!(window.jspdf && window.jspdf.jsPDF)){
+    showPopup('PDF indisponível','A biblioteca jsPDF não carregou. Verifique a conexão e recarregue a página.','err');
+    return;
+  }
+  var d=_rpColetar();
+  if(!d.pn && !d.desc && !d.projeto){
+    showPopup('Preencha a identificação','Informe ao menos o PN, a descrição ou o projeto da peça.','warn');
+    return;
+  }
+  try{
+    var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+    var PW=210, PH=297, M=10, HEAD=18, FOOT=9, CW=PW-2*M, BOT=PH-FOOT-4;
+    var y=0, c=d.c;
+    var dateStr=new Date().toLocaleDateString('pt-BR',{day:'2-digit',month:'long',year:'numeric'});
+
+    function header(){
+      pdf.setFillColor(0,112,192); pdf.rect(0,0,PW,HEAD,'F');
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(11); pdf.setTextColor(255,255,255);
+      pdf.text('AUDAX ELECTRONICS', M, 7);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5); pdf.setTextColor(200,230,255);
+      pdf.text('Relatório de Amostra — Peça Montada', M, 13);
+      pdf.setFillColor(255,102,0); pdf.rect(0,HEAD-2,PW,2,'F');
+      pdf.setFontSize(7.5); pdf.setTextColor(200,230,255);
+      pdf.text(dateStr, PW-M, 8, {align:'right'});
+      if(d.pn) pdf.text('PN '+d.pn, PW-M, 12.5, {align:'right'});
+      y=HEAD+7;
+    }
+    function need(h){ if(y+h>BOT){ pdf.addPage(); header(); } }
+
+    function secTitle(t){
+      need(14);
+      pdf.setFillColor(255,102,0); pdf.rect(M,y,1.6,5,'F');
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(9.5); pdf.setTextColor(0,112,192);
+      pdf.text(t.toUpperCase(), M+4, y+4);
+      pdf.setDrawColor(220,225,232); pdf.setLineWidth(0.25); pdf.line(M,y+6.5,PW-M,y+6.5);
+      y+=10;
+    }
+    function subLabel(t){
+      need(6);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+      pdf.text(t.toUpperCase(), M, y+2.5);
+      y+=5;
+    }
+    // grade de pares rótulo/valor
+    function grid(items, cols){
+      var gap=4, colW=(CW-gap*(cols-1))/cols, i=0;
+      while(i<items.length){
+        var rowItems=[], used=0;
+        while(i<items.length && used+(items[i].span||1)<=cols){ rowItems.push(items[i]); used+=(items[i].span||1); i++; }
+        var maxLines=1, prep=[];
+        rowItems.forEach(function(it){
+          var sp=it.span||1, w=colW*sp+gap*(sp-1);
+          var txt=(it.v===null||it.v===undefined||it.v==='') ? '—' : String(it.v);
+          pdf.setFont('helvetica','bold'); pdf.setFontSize(9.5);
+          var lines=pdf.splitTextToSize(txt, w-2);
+          if(lines.length>maxLines) maxLines=lines.length;
+          prep.push({l:it.l, lines:lines, w:w});
+        });
+        var h=5+maxLines*4.3+2;
+        need(h);
+        var x=M;
+        prep.forEach(function(p){
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+          pdf.text(p.l.toUpperCase(), x, y+2.5);
+          pdf.setFont('helvetica','bold'); pdf.setFontSize(9.5); pdf.setTextColor(30,41,59);
+          pdf.text(p.lines, x, y+7);
+          x+=p.w+gap;
+        });
+        y+=h;
+      }
+    }
+    // caixas de destaque (valores medidos)
+    function boxes(arr){
+      var gap=4, n=arr.length, w=(CW-gap*(n-1))/n, h=20;
+      need(h+3);
+      arr.forEach(function(b,i){
+        var x=M+i*(w+gap);
+        if(b.hi){ pdf.setFillColor(255,243,232); pdf.setDrawColor(255,102,0); }
+        else    { pdf.setFillColor(240,247,253); pdf.setDrawColor(192,220,239); }
+        pdf.setLineWidth(0.3); pdf.roundedRect(x,y,w,h,1.5,1.5,'FD');
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+        pdf.text(b.l.toUpperCase(), x+3, y+5);
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(15);
+        if(b.hi) pdf.setTextColor(255,102,0); else pdf.setTextColor(0,112,192);
+        pdf.text(b.v, x+3, y+13);
+        if(b.u){
+          var vw=pdf.getTextWidth(b.v);
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(120,130,145);
+          pdf.text(b.u, x+3+vw+1.5, y+13);
+        }
+        if(b.s){
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+          pdf.text(b.s, x+3, y+17.5);
+        }
+      });
+      y+=h+4;
+    }
+    // lista de checkboxes (marcado = conforme/presente)
+    function checks(items, cols){
+      var gap=4, colW=(CW-gap*(cols-1))/cols, rowH=6;
+      for(var i=0;i<items.length;i+=cols){
+        need(rowH+1);
+        for(var k=0;k<cols && i+k<items.length;k++){
+          var it=items[i+k], x=M+k*(colW+gap);
+          if(it.ok){ pdf.setDrawColor(34,197,94); pdf.setFillColor(240,253,244); }
+          else     { pdf.setDrawColor(190,196,206); pdf.setFillColor(255,255,255); }
+          pdf.setLineWidth(0.3); pdf.rect(x,y,3.6,3.6,'FD');
+          if(it.ok){
+            pdf.setDrawColor(22,163,74); pdf.setLineWidth(0.6);
+            pdf.line(x+0.8,y+1.9,x+1.6,y+2.8); pdf.line(x+1.6,y+2.8,x+2.9,y+0.9);
+          }
+          pdf.setFont('helvetica', it.ok?'bold':'normal'); pdf.setFontSize(8.5);
+          if(it.ok) pdf.setTextColor(30,41,59); else pdf.setTextColor(150,158,170);
+          pdf.text(it.t, x+5.2, y+2.9);
+        }
+        y+=rowH;
+      }
+      y+=2;
+    }
+
+    header();
+
+    // 1. Identificação
+    secTitle('1 · Identificação da peça');
+    grid([
+      {l:'PN Audax', v:d.pn}, {l:'Descrição', v:d.desc, span:2}, {l:'Cliente', v:d.cliente},
+      {l:'Projeto / Amostra', v:d.projeto, span:2}, {l:'Qtd. montada', v:d.qtd}, {l:'Nº de série / Lote', v:d.lote},
+      {l:'Responsável pelo ensaio', v:d.resp, span:2}, {l:'Data do ensaio', v:_rpDataBR(d.data)}
+    ], 4);
+
+    // 2. Medições elétricas
+    secTitle('2 · Medições elétricas');
+    boxes([
+      {l:'Tensão medida',    v:c.v===null ? '—' : _rpFmt(c.v,0,3), u:c.v===null ? '' : 'V'},
+      {l:'Corrente medida',  v:c.i===null ? '—' : _rpFmt(c.i,0,3), u:c.i===null ? '' : c.un},
+      {l:'Potência calculada', v:c.p===null ? '—' : _rpFmtP(c.p), u:c.p===null ? '' : 'W', hi:true},
+      {l:'Alimentação', v:c.ca ? 'CA' : 'CC', s:c.ca ? 'FP '+_rpFmt(c.fp,2,2) : ''}
+    ]);
+    var elet=[];
+    if(c.pnom!==null) elet.push({l:'Potência nominal', v:_rpFmtP(c.pnom)+' W'});
+    if(c.dev!==null)  elet.push({l:'Desvio vs nominal', v:(c.dev>0?'+':'')+_rpFmt(c.dev,1,1)+'%'});
+    if(elet.length) grid(elet, 4);
+    need(5);
+    pdf.setFont('helvetica','italic'); pdf.setFontSize(7); pdf.setTextColor(140,148,160);
+    pdf.text('Potência calculada a partir da tensão e da corrente medidas: '+(c.ca ? 'P = V x I x FP' : 'P = V x I')+'.', M, y+2.5);
+    y+=6;
+
+    // 3. Características do LED (somente se houver algo preenchido)
+    var led=[];
+    if(d.ledQtd)        led.push({l:'Qtd. de LEDs', v:d.ledQtd});
+    if(d.tcor!==null)   led.push({l:'Temperatura de cor', v:_rpFmt(d.tcor,0,0)+' K'});
+    if(c.lm!==null)     led.push({l:'Fluxo luminoso medido', v:_rpFmt(c.lm,0,1)+' lm'});
+    if(c.efic!==null)   led.push({l:'Eficácia', v:_rpFmt(c.efic,1,1)+' lm/W'});
+    if(d.ip)            led.push({l:'Grau de proteção', v:d.ip});
+    if(led.length){ secTitle('3 · Características do LED'); grid(led, 4); }
+
+    // 4. Dimensional e chicote
+    secTitle('4 · Dimensional e chicote');
+    grid([
+      {l:'Comprimento total da lâmpada', v:d.comp===null ? '' : _rpFmt(d.comp,0,1)+' mm'},
+      {l:'Comprimento do chicote', v:d.chComp===null ? '' : _rpFmt(d.chComp,0,1)+' mm'},
+      {l:'Bitola dos fios', v:d.bitola},
+      {l:'Cor dos fios', v:d.corFios}
+    ], 4);
+    subLabel('Modelo do chicote');
+    checks(d.chicote, 3);
+    if(d.chDet) grid([{l:'Detalhe / modelo do chicote', v:d.chDet, span:4}], 4);
+
+    // 5. Inspeção e resultado
+    secTitle('5 · Inspeção e resultado');
+    checks(d.insp, 2);
+    if(d.resultado){
+      var RES={aprovada:['APROVADA',34,197,94], restricao:['APROVADA COM RESTRIÇÃO',255,102,0], reprovada:['REPROVADA',220,38,38]};
+      var r=RES[d.resultado];
+      need(12);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+      pdf.text('RESULTADO FINAL', M, y+2.5);
+      y+=4;
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(10);
+      var bw=pdf.getTextWidth(r[0])+10;
+      pdf.setFillColor(r[1],r[2],r[3]); pdf.roundedRect(M,y,bw,7.5,1.5,1.5,'F');
+      pdf.setTextColor(255,255,255); pdf.text(r[0], M+5, y+5.2);
+      y+=11;
+    }
+
+    // 6. Fotos
+    if(_rpFotos.length){
+      secTitle('6 · Registro fotográfico');
+      var gapF=4, cwF=(CW-gapF)/2, maxH=68;
+      for(var i=0;i<_rpFotos.length;i+=2){
+        var pair=[_rpFotos[i], _rpFotos[i+1]].filter(Boolean);
+        var dims=pair.map(function(f){
+          var dw=cwF, dh=cwF*f.h/f.w;
+          if(dh>maxH){ dh=maxH; dw=maxH*f.w/f.h; }
+          return {dw:dw, dh:dh};
+        });
+        var caps=pair.map(function(f,k){
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(8);
+          return pdf.splitTextToSize('Foto '+(i+k+1)+(f.cap ? ' - '+f.cap : ''), cwF).slice(0,2);
+        });
+        var maxDh=Math.max.apply(null, dims.map(function(q){ return q.dh; }));
+        var maxCap=Math.max.apply(null, caps.map(function(q){ return q.length; }));
+        need(maxDh+maxCap*3.8+6);
+        pair.forEach(function(f,k){
+          var x=M+k*(cwF+gapF), ix=x+(cwF-dims[k].dw)/2;
+          pdf.addImage(f.data,'JPEG',ix,y,dims[k].dw,dims[k].dh);
+          pdf.setDrawColor(220,225,232); pdf.setLineWidth(0.25); pdf.rect(ix,y,dims[k].dw,dims[k].dh,'S');
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(100,116,139);
+          pdf.text(caps[k], x, y+dims[k].dh+4);
+        });
+        y+=maxDh+maxCap*3.8+6;
+      }
+    }
+
+    // 7. Observações
+    if(d.obs){
+      secTitle('7 · Observações');
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(9); pdf.setTextColor(51,65,85);
+      pdf.splitTextToSize(d.obs, CW).forEach(function(l){
+        need(5); pdf.text(l, M, y+3.5); y+=4.6;
+      });
+      y+=3;
+    }
+
+    // Assinaturas
+    need(28);
+    y+=12;
+    var sw=(CW-20)/2;
+    pdf.setDrawColor(100,116,139); pdf.setLineWidth(0.3);
+    pdf.line(M, y, M+sw, y);
+    pdf.line(M+sw+20, y, M+2*sw+20, y);
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(100,116,139);
+    pdf.text('Responsável pelo ensaio', M+sw/2, y+4, {align:'center'});
+    pdf.text('Visto da Qualidade', M+sw+20+sw/2, y+4, {align:'center'});
+    if(d.resp){
+      pdf.setFont('helvetica','bold'); pdf.setTextColor(30,41,59);
+      pdf.text(d.resp, M+sw/2, y+8.5, {align:'center'});
+    }
+
+    // Rodapé com paginação em todas as páginas
+    var total=pdf.getNumberOfPages();
+    for(var p=1;p<=total;p++){
+      pdf.setPage(p);
+      pdf.setFillColor(240,242,245); pdf.rect(0,PH-FOOT,PW,FOOT,'F');
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(130,140,155);
+      pdf.text('Audax Electronics — Relatório da peça montada gerado pelo Portal de Engenharia', M, PH-4);
+      pdf.text('Pág. '+p+' / '+total, PW-M, PH-4, {align:'right'});
+    }
+
+    var base=(d.pn||d.projeto||'amostra').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'amostra';
+    var fname='Relatorio_Peca_'+base+'_'+(d.data||_rpToday())+'.pdf';
+    pdf.save(fname);
+    showPopup('PDF gerado!', fname+' baixado com sucesso.', 'ok');
+  }catch(err){
+    showPopup('Erro ao gerar PDF', err && err.message ? err.message : String(err), 'err');
+  }
 }
 
 // ── Gráficos de Amostras ────────────────────────────────────────
