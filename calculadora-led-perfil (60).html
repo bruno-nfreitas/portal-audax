@@ -9517,8 +9517,8 @@ function _rpColetar(){
 }
 
 // ── Geração do PDF ──────────────────────────────────────
-// Visual limpo (inspirado em datasheet): cabeçalho em degradê azul, títulos em
-// preto com linha fina, tabelas simples e caixas azul-claro. Sem laranja/verde.
+// Identidade visual Audax (mistura): faixa azul sólida com recorte diagonal e
+// listra laranja, cards de medição, tabelas limpas e checkboxes.
 function rpGerarPDF(){
   if(!(window.jspdf && window.jspdf.jsPDF)){
     showPopup('PDF indisponível','A biblioteca jsPDF não carregou. Verifique a conexão e recarregue a página.','err');
@@ -9533,37 +9533,40 @@ function rpGerarPDF(){
     var pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
     var PW=210, PH=297, M=12, CW=PW-2*M, BOT=PH-16;
     var y=0, c=d.c;
-    var BLUE_BOX=[220,230,242];
+    var NAVY=[20,30,50], BLUE=[0,112,192], ORANGE=[255,102,0];
     var title=(d.desc||d.projeto||d.pn).toUpperCase();
 
     // ── Cabeçalho ──
-    function gradient(h){
-      var n=Math.ceil(h/0.5), c1=[31,150,214], c2=[104,190,236];
-      for(var i=0;i<n;i++){
-        var t=i/(n-1||1);
-        pdf.setFillColor(Math.round(c1[0]+(c2[0]-c1[0])*t), Math.round(c1[1]+(c2[1]-c1[1])*t), Math.round(c1[2]+(c2[2]-c1[2])*t));
-        pdf.rect(0, i*0.5, PW, 0.8, 'F');
-      }
+    function band(h){
+      pdf.setFillColor(BLUE[0],BLUE[1],BLUE[2]); pdf.rect(0,0,PW,h,'F');
+      // recorte diagonal mais escuro à direita (identidade)
+      pdf.setFillColor(0,88,158);
+      var tlx=PW-70, blx=PW-70-h*0.7;
+      pdf.triangle(tlx,0, PW,0, PW,h, 'F');
+      pdf.triangle(tlx,0, PW,h, blx,h, 'F');
+      // listra laranja inferior
+      var sh=(h>15)?1.8:1.2;
+      pdf.setFillColor(ORANGE[0],ORANGE[1],ORANGE[2]); pdf.rect(0,h-sh,PW,sh,'F');
     }
     function header(first){
       if(first){
-        gradient(30);
-        pdf.setFont('helvetica','bold'); pdf.setFontSize(19); pdf.setTextColor(255,255,255);
-        pdf.text('RELATÓRIO DA PEÇA MONTADA', M, 14);
-        pdf.setFont('helvetica','bolditalic'); pdf.setFontSize(8.5);
-        pdf.text('VALIDAÇÃO DIMENSIONAL E ELÉTRICA DA AMOSTRA', M, 23);
-        pdf.setFont('helvetica','bold'); pdf.setFontSize(21);
-        pdf.text('AUDAX', PW-M, 15, {align:'right'});
-        pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5);
-        pdf.text('E L E C T R O N I C S', PW-M, 20.5, {align:'right'});
-        y=30+7;
+        band(27);
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(17); pdf.setTextColor(255,255,255);
+        pdf.text('RELATÓRIO DA PEÇA MONTADA', M, 12);
+        pdf.setFont('helvetica','italic'); pdf.setFontSize(8.5); pdf.setTextColor(200,230,255);
+        pdf.text('Validação dimensional e elétrica da amostra', M, 19);
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(18); pdf.setTextColor(255,255,255);
+        pdf.text('AUDAX', PW-M, 12, {align:'right'});
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(200,230,255);
+        pdf.text('E L E C T R O N I C S', PW-M, 17.5, {align:'right'});
+        y=27+8;
       } else {
-        gradient(10);
+        band(10);
         pdf.setFont('helvetica','bold'); pdf.setFontSize(8); pdf.setTextColor(255,255,255);
-        pdf.text('RELATÓRIO DA PEÇA MONTADA', M, 6.3);
-        pdf.setFont('helvetica','normal');
-        pdf.text(d.pn ? 'PN '+d.pn : '', PW-M, 6.3, {align:'right'});
-        y=10+8;
+        pdf.text('RELATÓRIO DA PEÇA MONTADA', M, 6);
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5);
+        pdf.text(d.pn ? 'PN '+d.pn : '', PW-M, 6, {align:'right'});
+        y=10+9;
       }
     }
     function need(h){ if(y+h>BOT){ pdf.addPage(); header(false); } }
@@ -9571,64 +9574,118 @@ function rpGerarPDF(){
     // ── Elementos ──
     function section(t){
       need(18);
-      pdf.setFont('helvetica','bold'); pdf.setFontSize(10.5); pdf.setTextColor(0,0,0);
-      pdf.text(t.toUpperCase(), M, y+4);
-      pdf.setDrawColor(0,0,0); pdf.setLineWidth(0.35); pdf.line(M, y+6, PW-M, y+6);
-      y+=9;
+      pdf.setFillColor(ORANGE[0],ORANGE[1],ORANGE[2]); pdf.rect(M, y+0.2, 1.6, 5, 'F');
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(10.5); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+      pdf.text(t.toUpperCase(), M+4, y+4.2);
+      pdf.setDrawColor(200,208,218); pdf.setLineWidth(0.3); pdf.line(M, y+6.8, PW-M, y+6.8);
+      y+=10;
     }
-    // tabela simples: cabeçalho em negrito + linhas finas
+    function subLabel(t){
+      need(7);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+      pdf.text(t.toUpperCase(), M, y+2.5);
+      y+=5;
+    }
+    // cards de medição (valores em destaque)
+    function kpis(arr){
+      var gap=4, n=arr.length, w=(CW-gap*(n-1))/n, h=20;
+      need(h+4);
+      arr.forEach(function(b,i){
+        var x=M+i*(w+gap);
+        pdf.setFillColor(255,255,255); pdf.setDrawColor(200,215,230); pdf.setLineWidth(0.3);
+        pdf.roundedRect(x,y,w,h,1.2,1.2,'FD');
+        if(b.hi) pdf.setFillColor(ORANGE[0],ORANGE[1],ORANGE[2]); else pdf.setFillColor(BLUE[0],BLUE[1],BLUE[2]);
+        pdf.rect(x,y+1.6,1.4,h-3.2,'F');
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+        pdf.text(b.l.toUpperCase(), x+4.5, y+5.5);
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(15);
+        if(b.hi) pdf.setTextColor(ORANGE[0],ORANGE[1],ORANGE[2]); else pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+        pdf.text(b.v, x+4.5, y+13.5);
+        if(b.u){
+          var vw=pdf.getTextWidth(b.v);
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(120,130,145);
+          pdf.text(b.u, x+4.5+vw+1.5, y+13.5);
+        }
+        if(b.s){
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+          pdf.text(b.s, x+4.5, y+17.4);
+        }
+      });
+      y+=h+6;
+    }
+    // tabela limpa: cabeçalho azul-claro, linhas finas
     function table(head, rows, w1){
-      var w2=CW-w1, pad=2, LH=4.2;
-      need(8+6.4);
-      pdf.setFont('helvetica','bold'); pdf.setFontSize(9); pdf.setTextColor(0,0,0);
-      pdf.text(head[0], M+pad, y+4.2);
-      pdf.text(head[1], M+w1+pad, y+4.2);
-      pdf.setDrawColor(0,0,0); pdf.setLineWidth(0.3); pdf.line(M, y+6, M+w1+w2, y+6);
-      pdf.setDrawColor(120,120,120); pdf.setLineWidth(0.2); pdf.line(M+w1, y, M+w1, y+6);
-      y+=6;
+      var w2=CW-w1, pad=2.5, LH=4.2;
+      need(6.8+6.4);
+      pdf.setFillColor(232,241,250); pdf.rect(M, y, CW, 6.8, 'F');
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(8.5); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+      pdf.text(head[0], M+pad, y+4.6);
+      pdf.text(head[1], M+w1+pad, y+4.6);
+      pdf.setDrawColor(BLUE[0],BLUE[1],BLUE[2]); pdf.setLineWidth(0.4); pdf.line(M, y+6.8, M+CW, y+6.8);
+      y+=6.8;
       rows.forEach(function(r){
         pdf.setFont('helvetica', r.b?'bold':'normal'); pdf.setFontSize(9);
         var lines=pdf.splitTextToSize(String(r.v===''||r.v===null||r.v===undefined ? '—' : r.v), w2-2*pad);
         var h=Math.max(6.4, lines.length*LH+2.4);
         need(h);
-        pdf.setFont('helvetica','normal'); pdf.setTextColor(40,40,40);
-        pdf.text(r.l, M+pad, y+4.4);
-        pdf.setFont('helvetica', r.b?'bold':'normal');
-        if(r.col) pdf.setTextColor(r.col[0],r.col[1],r.col[2]); else pdf.setTextColor(0,0,0);
-        lines.forEach(function(ln,k){ pdf.text(ln, M+w1+pad, y+4.4+k*LH); });
-        pdf.setDrawColor(205,210,218); pdf.setLineWidth(0.2); pdf.line(M, y+h, M+w1+w2, y+h);
-        pdf.setDrawColor(205,210,218); pdf.line(M+w1, y, M+w1, y+h);
+        pdf.setFont('helvetica','normal'); pdf.setTextColor(70,78,92);
+        pdf.text(r.l, M+pad, y+4.5);
+        pdf.setFont('helvetica', r.b?'bold':'normal'); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+        lines.forEach(function(ln,k){ pdf.text(ln, M+w1+pad, y+4.5+k*LH); });
+        pdf.setDrawColor(222,227,234); pdf.setLineWidth(0.2); pdf.line(M, y+h, M+CW, y+h);
         y+=h;
       });
       y+=6;
     }
-    // layout das linhas de uma caixa (rótulo: valor, com quebra)
+    // checkboxes (marcado = conforme/presente)
+    function checks(items, cols){
+      var gap=4, colW=(CW-gap*(cols-1))/cols, rowH=6.2;
+      for(var i=0;i<items.length;i+=cols){
+        need(rowH+1);
+        for(var k=0;k<cols && i+k<items.length;k++){
+          var it=items[i+k], x=M+k*(colW+gap);
+          if(it.ok){ pdf.setDrawColor(BLUE[0],BLUE[1],BLUE[2]); pdf.setFillColor(232,241,250); }
+          else     { pdf.setDrawColor(190,196,206); pdf.setFillColor(255,255,255); }
+          pdf.setLineWidth(0.3); pdf.roundedRect(x,y,3.8,3.8,0.6,0.6,'FD');
+          if(it.ok){
+            pdf.setDrawColor(BLUE[0],BLUE[1],BLUE[2]); pdf.setLineWidth(0.6);
+            pdf.line(x+0.8,y+2,x+1.65,y+2.9); pdf.line(x+1.65,y+2.9,x+3,y+0.9);
+          }
+          pdf.setFont('helvetica', it.ok?'bold':'normal'); pdf.setFontSize(8.5);
+          if(it.ok) pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]); else pdf.setTextColor(150,158,170);
+          pdf.text(it.t, x+5.6, y+3);
+        }
+        y+=rowH;
+      }
+      y+=3;
+    }
+    // card azul-claro (Identificação / Resumo)
     function boxLayout(w, items){
-      var rows=[], h=14;
+      var rows=[], h=15;
       items.forEach(function(it){
         if(it.v===''||it.v===null||it.v===undefined) return;
         pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5);
         var lw=pdf.getTextWidth(it.l+':')+2;
         pdf.setFont('helvetica','bold');
-        var lines=pdf.splitTextToSize(String(it.v), w-8-lw);
+        var lines=pdf.splitTextToSize(String(it.v), w-9-lw);
         rows.push({l:it.l+':', lw:lw, lines:lines});
-        h+=lines.length*4.4+1.4;
+        h+=lines.length*4.4+1.6;
       });
-      return {rows:rows, h:Math.max(h+2,30)};
+      return {rows:rows, h:Math.max(h+2,32)};
     }
     function boxDraw(x, w, h, ttl, lay){
-      pdf.setFillColor(BLUE_BOX[0],BLUE_BOX[1],BLUE_BOX[2]); pdf.rect(x,y,w,h,'F');
-      pdf.setFont('helvetica','bold'); pdf.setFontSize(9); pdf.setTextColor(0,0,0);
-      pdf.text(ttl, x+4, y+6.5);
-      pdf.setDrawColor(0,0,0); pdf.setLineWidth(0.25);
-      pdf.line(x+4, y+7.3, x+4+pdf.getTextWidth(ttl), y+7.3);
-      var ly=y+13.5;
+      pdf.setFillColor(240,247,253); pdf.setDrawColor(192,220,239); pdf.setLineWidth(0.3);
+      pdf.roundedRect(x,y,w,h,1.5,1.5,'FD');
+      pdf.setFillColor(ORANGE[0],ORANGE[1],ORANGE[2]); pdf.rect(x+4, y+3.4, 1.4, 4.2, 'F');
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(9); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+      pdf.text(ttl, x+7.5, y+6.7);
+      var ly=y+14;
       lay.rows.forEach(function(r){
-        pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5); pdf.setTextColor(70,70,70);
-        pdf.text(r.l, x+4, ly);
-        pdf.setFont('helvetica','bold'); pdf.setTextColor(0,0,0);
-        r.lines.forEach(function(ln,k){ pdf.text(ln, x+4+r.lw, ly+k*4.4); });
-        ly+=r.lines.length*4.4+1.4;
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(8.5); pdf.setTextColor(90,98,112);
+        pdf.text(r.l, x+4.5, ly);
+        pdf.setFont('helvetica','bold'); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
+        r.lines.forEach(function(ln,k){ pdf.text(ln, x+4.5+r.lw, ly+k*4.4); });
+        ly+=r.lines.length*4.4+1.6;
       });
     }
     function fitImg(f, mw, mh){
@@ -9637,31 +9694,32 @@ function rpGerarPDF(){
       return {dw:dw, dh:dh};
     }
 
-    var RES={aprovada:['Aprovada',[22,128,61]], restricao:['Aprovada com restrição',[180,83,9]], reprovada:['Reprovada',[185,28,28]]};
+    var RES={aprovada:['APROVADA',[22,140,80]], restricao:['APROVADA COM RESTRIÇÃO',[200,95,10]], reprovada:['REPROVADA',[190,40,40]]};
     var res=d.resultado ? RES[d.resultado] : null;
 
     header(true);
 
     // ── Título + caixa de emissão ──
     var issW=60, issX=PW-M-issW;
-    pdf.setFont('helvetica','bold'); pdf.setFontSize(12.5); pdf.setTextColor(0,0,0);
+    pdf.setFont('helvetica','bold'); pdf.setFontSize(13); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
     var tLines=pdf.splitTextToSize(title, issX-M-6);
-    tLines.forEach(function(ln,k){ pdf.text(ln, M, y+5+k*5.6); });
-    var titleBottom=y+tLines.length*5.6+1;
-    pdf.setDrawColor(0,0,0); pdf.setLineWidth(0.25);
+    tLines.forEach(function(ln,k){ pdf.text(ln, M, y+5+k*5.8); });
+    var titleBottom=y+tLines.length*5.8+1;
+    pdf.setDrawColor(170,185,205); pdf.setLineWidth(0.25);
     var issRows=[['Data do ensaio', _rpDataBR(d.data)||'—'], ['Responsável', d.resp||'—']];
     issRows.forEach(function(r,k){
       var ry=y+k*7;
+      pdf.setFillColor(232,241,250); pdf.rect(issX, ry, 24, 7, 'F');
       pdf.rect(issX, ry, issW, 7);
       pdf.line(issX+24, ry, issX+24, ry+7);
-      pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); pdf.setTextColor(0,0,0);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
       pdf.text(r[0], issX+2, ry+4.7);
-      pdf.setFontSize(r[1].length>22 ? 6.5 : 7.5);
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(r[1].length>22 ? 6.5 : 7.5);
       pdf.text(pdf.splitTextToSize(r[1], issW-26)[0], issX+25.5, ry+4.7);
     });
     y=Math.max(titleBottom, y+14)+7;
 
-    // ── Caixas: Identificação | Foto principal (ou Resumo) ──
+    // ── Identificação | Foto principal (ou Resumo) ──
     var gapC=6, colW=(CW-gapC)/2;
     var hero=_rpFotos.length ? _rpFotos[0] : null;
     var idLay=boxLayout(colW, [
@@ -9685,9 +9743,9 @@ function rpGerarPDF(){
       var dm=fitImg(hero, colW, H-5);
       var ix=M+colW+gapC+(colW-dm.dw)/2;
       pdf.addImage(hero.data,'JPEG',ix,y,dm.dw,dm.dh);
-      pdf.setDrawColor(205,210,218); pdf.setLineWidth(0.2); pdf.rect(ix,y,dm.dw,dm.dh,'S');
+      pdf.setDrawColor(192,220,239); pdf.setLineWidth(0.3); pdf.roundedRect(ix,y,dm.dw,dm.dh,1.5,1.5,'S');
       if(hero.cap){
-        pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); pdf.setTextColor(100,100,100);
+        pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); pdf.setTextColor(100,110,125);
         pdf.text(pdf.splitTextToSize(hero.cap, colW)[0], M+colW+gapC+colW/2, y+dm.dh+4, {align:'center'});
       }
     } else {
@@ -9697,15 +9755,16 @@ function rpGerarPDF(){
 
     // ── Medições elétricas ──
     section('Medições elétricas');
-    var er=[
-      {l:'Tensão medida', v:c.v===null ? '' : _rpFmt(c.v,0,3)+' V'},
-      {l:'Corrente medida', v:c.i===null ? '' : _rpFmt(c.i,0,3)+' '+c.un},
-      {l:'Potência calculada ('+(c.ca ? 'V × I × FP' : 'V × I')+')', v:c.p===null ? '' : _rpFmtP(c.p)+' W', b:true},
-      {l:'Alimentação', v:c.ca ? 'CA (FP '+_rpFmt(c.fp,2,2)+')' : 'CC'}
-    ];
+    kpis([
+      {l:'Tensão medida',      v:c.v===null ? '—' : _rpFmt(c.v,0,3), u:c.v===null ? '' : 'V'},
+      {l:'Corrente medida',    v:c.i===null ? '—' : _rpFmt(c.i,0,3), u:c.i===null ? '' : c.un},
+      {l:'Potência calculada', v:c.p===null ? '—' : _rpFmtP(c.p),    u:c.p===null ? '' : 'W', hi:true, s:(c.ca ? 'V × I × FP' : 'V × I')},
+      {l:'Alimentação',        v:c.ca ? 'CA' : 'CC', s:c.ca ? 'FP '+_rpFmt(c.fp,2,2) : ''}
+    ]);
+    var er=[];
     if(c.pnom!==null) er.push({l:'Potência nominal', v:_rpFmtP(c.pnom)+' W'});
-    if(c.dev!==null)  er.push({l:'Desvio em relação ao nominal', v:(c.dev>0?'+':'')+_rpFmt(c.dev,1,1)+'%'});
-    table(['Parâmetro','Valor medido'], er, 80);
+    if(c.dev!==null)  er.push({l:'Desvio em relação ao nominal', v:(c.dev>0?'+':'')+_rpFmt(c.dev,1,1)+'%', b:true});
+    if(er.length) table(['Parâmetro','Valor'], er, 80);
 
     // ── Características do LED ──
     var led=[];
@@ -9718,22 +9777,31 @@ function rpGerarPDF(){
 
     // ── Dimensional e chicote ──
     section('Dimensional e chicote');
-    var sel=d.chicote.filter(function(x){ return x.ok; }).map(function(x){ return x.t; });
     var dim=[
       {l:'Comprimento total da lâmpada', v:d.comp===null ? '' : _rpFmt(d.comp,0,1)+' mm'},
       {l:'Comprimento do chicote', v:d.chComp===null ? '' : _rpFmt(d.chComp,0,1)+' mm'}
     ];
     if(d.bitola)  dim.push({l:'Bitola dos fios', v:d.bitola});
     if(d.corFios) dim.push({l:'Cor dos fios', v:d.corFios});
-    dim.push({l:'Modelo do chicote', v:sel.join(', ')});
     if(d.chDet)   dim.push({l:'Detalhe do chicote', v:d.chDet});
     table(['Parâmetro','Valor'], dim, 80);
+    subLabel('Modelo do chicote');
+    checks(d.chicote, 3);
 
     // ── Inspeção e resultado ──
     section('Inspeção e resultado');
-    var insp=d.insp.map(function(x){ return {l:x.t, v:x.ok ? 'Conforme' : '—'}; });
-    if(res) insp.push({l:'Resultado final', v:res[0], b:true, col:res[1]});
-    table(['Item','Status'], insp, 80);
+    checks(d.insp, 2);
+    if(res){
+      need(14);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(6.5); pdf.setTextColor(120,130,145);
+      pdf.text('RESULTADO FINAL', M, y+2.5);
+      y+=4.5;
+      pdf.setFont('helvetica','bold'); pdf.setFontSize(10);
+      var bw=pdf.getTextWidth(res[0])+10;
+      pdf.setFillColor(res[1][0],res[1][1],res[1][2]); pdf.roundedRect(M,y,bw,7.5,1.5,1.5,'F');
+      pdf.setTextColor(255,255,255); pdf.text(res[0], M+5, y+5.2);
+      y+=13;
+    }
 
     // ── Fotos restantes ──
     var extra=_rpFotos.slice(1);
@@ -9753,8 +9821,8 @@ function rpGerarPDF(){
         pair.forEach(function(f,k){
           var x=M+k*(cwF+gapF), ix2=x+(cwF-dims[k].dw)/2;
           pdf.addImage(f.data,'JPEG',ix2,y,dims[k].dw,dims[k].dh);
-          pdf.setDrawColor(205,210,218); pdf.setLineWidth(0.2); pdf.rect(ix2,y,dims[k].dw,dims[k].dh,'S');
-          pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); pdf.setTextColor(100,100,100);
+          pdf.setDrawColor(192,220,239); pdf.setLineWidth(0.3); pdf.roundedRect(ix2,y,dims[k].dw,dims[k].dh,1.2,1.2,'S');
+          pdf.setFont('helvetica','normal'); pdf.setFontSize(7.5); pdf.setTextColor(100,110,125);
           pdf.text(caps[k], x+cwF/2, y+dims[k].dh+4, {align:'center'});
         });
         y+=maxDh+maxCap*3.6+7;
@@ -9765,7 +9833,7 @@ function rpGerarPDF(){
     // ── Observações ──
     if(d.obs){
       section('Observações');
-      pdf.setFont('helvetica','normal'); pdf.setFontSize(9); pdf.setTextColor(30,30,30);
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(9); pdf.setTextColor(40,48,62);
       pdf.splitTextToSize(d.obs, CW).forEach(function(l){
         need(5); pdf.text(l, M, y+3.5); y+=4.6;
       });
@@ -9776,14 +9844,14 @@ function rpGerarPDF(){
     need(26);
     y+=12;
     var sw=(CW-24)/2;
-    pdf.setDrawColor(90,90,90); pdf.setLineWidth(0.25);
+    pdf.setDrawColor(100,110,125); pdf.setLineWidth(0.25);
     pdf.line(M, y, M+sw, y);
     pdf.line(M+sw+24, y, M+2*sw+24, y);
-    pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(80,80,80);
+    pdf.setFont('helvetica','normal'); pdf.setFontSize(8); pdf.setTextColor(100,110,125);
     pdf.text('Responsável pelo ensaio', M+sw/2, y+4, {align:'center'});
     pdf.text('Visto da Qualidade', M+sw+24+sw/2, y+4, {align:'center'});
     if(d.resp){
-      pdf.setFont('helvetica','bold'); pdf.setTextColor(0,0,0);
+      pdf.setFont('helvetica','bold'); pdf.setTextColor(NAVY[0],NAVY[1],NAVY[2]);
       pdf.text(d.resp, M+sw/2, y+8.5, {align:'center'});
     }
 
@@ -9791,10 +9859,11 @@ function rpGerarPDF(){
     var total=pdf.getNumberOfPages();
     for(var p=1;p<=total;p++){
       pdf.setPage(p);
-      pdf.setDrawColor(190,195,203); pdf.setLineWidth(0.2); pdf.line(M, PH-11, PW-M, PH-11);
-      pdf.setFont('helvetica','normal'); pdf.setFontSize(7); pdf.setTextColor(120,120,120);
-      pdf.text('Audax Electronics  ·  Relatório da peça montada', M, PH-7);
-      pdf.text('Pág. '+p+' / '+total, PW-M, PH-7, {align:'right'});
+      pdf.setFillColor(240,244,249); pdf.rect(0,PH-10,PW,10,'F');
+      pdf.setFillColor(BLUE[0],BLUE[1],BLUE[2]); pdf.rect(0,PH-10,PW,0.6,'F');
+      pdf.setFont('helvetica','normal'); pdf.setFontSize(7); pdf.setTextColor(110,120,135);
+      pdf.text('Audax Electronics  ·  Relatório da peça montada', M, PH-4);
+      pdf.text('Pág. '+p+' / '+total, PW-M, PH-4, {align:'right'});
     }
 
     var base=(d.pn||d.projeto||'amostra').replace(/[^A-Za-z0-9_-]+/g,'_').replace(/^_+|_+$/g,'')||'amostra';
