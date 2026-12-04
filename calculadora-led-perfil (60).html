@@ -834,6 +834,19 @@ mark.bom-hl{background:#fff3c4;color:#92400e;border-radius:2px;padding:0 1px;fon
 .rp-foto-rm:hover{background:var(--red)}
 .pm-field input.rp-readonly{background:var(--g50);color:var(--g700)}
 
+.rp-un-wrap{overflow-x:auto;margin-top:14px;border:1px solid var(--g200);border-radius:8px}
+.rp-un-tbl{width:100%;border-collapse:collapse;min-width:900px}
+.rp-un-tbl th{background:var(--g50);font-size:10px;font-weight:700;color:var(--g500);letter-spacing:.05em;text-transform:uppercase;padding:8px 6px;text-align:left;border-bottom:1px solid var(--g200);white-space:nowrap}
+.rp-un-tbl td{padding:5px 4px;border-bottom:1px solid var(--g100)}
+.rp-un-tbl tr:last-child td{border-bottom:none}
+.rp-un-tbl input.rp-u{width:100%;box-sizing:border-box;padding:6px 7px;border:1px solid var(--g200);border-radius:6px;font-family:'Barlow',sans-serif;font-size:13px;background:var(--white);outline:none;min-width:70px}
+.rp-un-tbl input.rp-u:focus{border-color:var(--blue)}
+.rp-un-tbl td.rp-out{font-weight:700;font-size:13px;color:var(--g700);white-space:nowrap;padding:5px 8px}
+.rp-un-tbl td.rp-out-p{color:var(--blue)}
+.rp-un-rm{width:26px;height:26px;border:none;border-radius:6px;background:transparent;color:var(--g500);font-size:18px;line-height:1;cursor:pointer;padding:0}
+.rp-un-rm:hover{background:var(--g100);color:var(--red)}
+
+
 .rel-chart-title{font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:700;color:var(--g800);letter-spacing:.03em;margin-bottom:4px;text-transform:uppercase}
 
 </style>
@@ -5011,16 +5024,16 @@ setInterval(_checkSextaFeira, 60000);
           <div class="pm-field rp-c2"><label>Descrição</label><input type="text" id="rp-desc" placeholder="Descrição da peça"></div>
           <div class="pm-field"><label>Cliente</label><input type="text" id="rp-cliente" placeholder="Nome do cliente"></div>
           <div class="pm-field rp-c2"><label>Projeto / Amostra</label><input type="text" id="rp-projeto" placeholder="Nome do projeto"></div>
-          <div class="pm-field"><label>Qtd. montada</label><input type="number" id="rp-qtd" min="0" placeholder="Ex: 5"></div>
+          <div class="pm-field"><label>Qtd. montada</label><input type="number" id="rp-qtd" min="0" placeholder="Ex: 3" onchange="rpSyncUnits()"></div>
           <div class="pm-field"><label>Nº de série / Lote</label><input type="text" id="rp-lote" placeholder="Opcional"></div>
           <div class="pm-field rp-c2"><label>Responsável pelo ensaio</label><input type="text" id="rp-resp" placeholder="Nome"></div>
           <div class="pm-field"><label>Data do ensaio</label><input type="date" id="rp-data"></div>
         </div>
       </div>
 
-      <!-- 2. Medições elétricas -->
+      <!-- 2. Medições por peça -->
       <div class="rel-chart-card" style="margin-bottom:16px">
-        <div class="rel-chart-title">2 · Medições Elétricas</div>
+        <div class="rel-chart-title">2 · Medições por Peça</div>
         <div class="rp-grid">
           <div class="pm-field">
             <label>Alimentação</label>
@@ -5029,20 +5042,31 @@ setInterval(_checkSextaFeira, 60000);
               <option value="CA">CA (corrente alternada)</option>
             </select>
           </div>
-          <div class="pm-field"><label>Tensão medida (V)</label><input type="number" step="any" id="rp-tensao" placeholder="Ex: 12" oninput="rpCalc()"></div>
-          <div class="pm-field">
-            <label>Corrente medida</label>
-            <div style="display:flex;gap:6px">
-              <input type="number" step="any" id="rp-corrente" placeholder="Ex: 350" oninput="rpCalc()" style="flex:1;min-width:0">
-              <select id="rp-corrente-un" onchange="rpCalc()" style="width:76px"><option value="mA">mA</option><option value="A">A</option></select>
-            </div>
-          </div>
           <div class="pm-field" id="rp-fp-wrap" style="display:none"><label>Fator de potência (FP)</label><input type="number" step="any" min="0" max="1" id="rp-fp" value="1" oninput="rpCalc()"></div>
-          <div class="pm-field"><label>Potência nominal (W) — opcional</label><input type="number" step="any" id="rp-pot-nom" placeholder="Ex: 4" oninput="rpCalc()"></div>
-          <div class="bd-kpi-row rp-c4" style="margin-top:2px">
-            <div class="bd-kpi orange"><div class="kl">Potência calculada</div><div class="kv" id="rp-pot-out">—</div><div class="ku" id="rp-pot-formula">W  (P = V × I)</div></div>
-            <div class="bd-kpi"><div class="kl">Desvio vs potência nominal</div><div class="kv" id="rp-dev-out">—</div><div class="ku">informe a potência nominal para calcular</div></div>
+          <div class="pm-field">
+            <label>Unidade da corrente</label>
+            <select id="rp-corrente-un" onchange="rpCalc()"><option value="mA">mA</option><option value="A">A</option></select>
           </div>
+          <div class="pm-field"><label>Potência nominal (W) — opcional</label><input type="number" step="any" id="rp-pot-nom" placeholder="Ex: 4" oninput="rpCalc()"></div>
+        </div>
+        <div style="font-size:11px;color:var(--g500);margin-top:12px">Uma linha para cada peça montada. Ao informar a <b>Qtd. montada</b> na identificação, as linhas são criadas automaticamente. Potência, desvio e eficácia são calculados na hora.</div>
+        <div class="rp-un-wrap">
+          <table class="rp-un-tbl">
+            <thead><tr>
+              <th>Peça / Série</th><th>Tensão (V)</th><th id="rp-th-i">Corrente (mA)</th><th>Potência (W)</th><th>Desvio</th>
+              <th>Fluxo (lm)</th><th>Eficácia (lm/W)</th><th>Comp. lâmpada (mm)</th><th>Comp. chicote (mm)</th><th></th>
+            </tr></thead>
+            <tbody id="rp-un-body"></tbody>
+          </table>
+        </div>
+        <div style="margin-top:10px">
+          <button type="button" class="rp-btn-sec" onclick="rpAddUnit()">+ Adicionar peça</button>
+        </div>
+        <div class="bd-kpi-row" style="margin-top:14px">
+          <div class="bd-kpi"><div class="kl">Tensão média</div><div class="kv" id="rp-k-v">—</div><div class="ku" id="rp-k-v-s">&nbsp;</div></div>
+          <div class="bd-kpi"><div class="kl">Corrente média</div><div class="kv" id="rp-k-i">—</div><div class="ku" id="rp-k-i-s">&nbsp;</div></div>
+          <div class="bd-kpi orange"><div class="kl">Potência média</div><div class="kv" id="rp-k-p">—</div><div class="ku" id="rp-k-p-s">&nbsp;</div></div>
+          <div class="bd-kpi"><div class="kl">Desvio médio vs nominal</div><div class="kv" id="rp-k-dev">—</div><div class="ku">informe a potência nominal para calcular</div></div>
         </div>
       </div>
 
@@ -5052,18 +5076,14 @@ setInterval(_checkSextaFeira, 60000);
         <div class="rp-grid">
           <div class="pm-field"><label>Qtd. de LEDs</label><input type="number" min="0" id="rp-led-qtd" placeholder="Ex: 36"></div>
           <div class="pm-field"><label>Temperatura de cor (K)</label><input type="number" min="0" id="rp-tcor" placeholder="Ex: 4000" ></div>
-          <div class="pm-field"><label>Fluxo luminoso medido (lm)</label><input type="number" step="any" min="0" id="rp-lumens" placeholder="Ex: 480" oninput="rpCalc()"></div>
-          <div class="pm-field"><label>Eficácia (lm/W) — automática</label><input type="text" id="rp-efic" class="rp-readonly" readonly placeholder="calculada"></div>
           <div class="pm-field"><label>Grau de proteção (IP)</label><input type="text" id="rp-ip" placeholder="Ex: IP65"></div>
         </div>
       </div>
 
       <!-- 4. Dimensional e chicote -->
       <div class="rel-chart-card" style="margin-bottom:16px">
-        <div class="rel-chart-title">4 · Dimensional e Chicote</div>
+        <div class="rel-chart-title">4 · Chicote</div>
         <div class="rp-grid">
-          <div class="pm-field"><label>Comprimento total da lâmpada (mm)</label><input type="number" step="any" min="0" id="rp-comp" placeholder="Ex: 600"></div>
-          <div class="pm-field"><label>Comprimento do chicote (mm)</label><input type="number" step="any" min="0" id="rp-chicote-comp" placeholder="Ex: 300"></div>
           <div class="pm-field"><label>Bitola dos fios</label><input type="text" id="rp-bitola" placeholder="Ex: 22 AWG"></div>
           <div class="pm-field"><label>Cor dos fios</label><input type="text" id="rp-cor-fios" placeholder="Ex: vermelho / preto"></div>
           <div class="rp-c4">
@@ -9331,8 +9351,8 @@ function relPecaInit(){
   if(!_rpVal('rp-data')) _rpSet('rp-data', _rpToday());
   if(_amostras && _amostras.length){ rpFillSelect(); }
   else { _loadAmostras(function(){ rpFillSelect(); }); }
+  rpEnsureUnit();
   rpToggleAlim();
-  rpCalc();
 }
 
 function rpFillSelect(){
@@ -9365,6 +9385,7 @@ function rpPreencherAmostra(){
   _rpSet('rp-projeto', a.projeto);
   _rpSet('rp-resp', a.engenheiro);
   _rpSet('rp-qtd', a.qtd);
+  rpSyncUnits();
   rpPnLookup();
 }
 
@@ -9390,30 +9411,145 @@ function rpToggleAlim(){
   rpCalc();
 }
 
-// Cálculos automáticos (potência, desvio, eficácia)
+// ── Peças: uma linha de medição por amostra montada ─────
+var _rpUnitSeq=0, _rpMaxUnits=50;
+
+function _rpUnitRow(){
+  _rpUnitSeq++;
+  var tr=document.createElement('tr');
+  function cell(el,cls){
+    var td=document.createElement('td'); if(cls) td.className=cls;
+    if(el) td.appendChild(el); tr.appendChild(td); return td;
+  }
+  function inp(cls,type,ph,val){
+    var e=document.createElement('input'); e.type=type; e.className='rp-u '+cls;
+    if(type==='number') e.step='any';
+    e.placeholder=ph||''; if(val) e.value=val;
+    e.oninput=rpCalc;
+    return e;
+  }
+  cell(inp('rp-u-id','text','Peça','Peça '+_rpUnitSeq));
+  cell(inp('rp-u-v','number','12'));
+  cell(inp('rp-u-i','number','350'));
+  cell(null,'rp-out rp-out-p rp-u-p').textContent='—';
+  cell(null,'rp-out rp-u-dev').textContent='—';
+  cell(inp('rp-u-lm','number','480'));
+  cell(null,'rp-out rp-u-ef').textContent='—';
+  cell(inp('rp-u-comp','number','600'));
+  cell(inp('rp-u-ch','number','300'));
+  var rm=document.createElement('button'); rm.type='button'; rm.className='rp-un-rm';
+  rm.title='Remover peça'; rm.innerHTML='&times;';
+  rm.onclick=function(){ rpRemoveUnit(tr); };
+  cell(rm);
+  return tr;
+}
+
+function rpAddUnit(){
+  var body=document.getElementById('rp-un-body');
+  if(!body) return;
+  if(body.rows.length>=_rpMaxUnits){
+    showPopup('Limite de peças','Máximo de '+_rpMaxUnits+' peças por relatório.','warn');
+    return;
+  }
+  body.appendChild(_rpUnitRow());
+  rpCalc();
+}
+
+function rpRemoveUnit(tr){
+  var body=document.getElementById('rp-un-body');
+  if(!body) return;
+  if(body.rows.length<=1){
+    // mantém ao menos uma linha: apenas limpa as medições
+    Array.prototype.forEach.call(tr.querySelectorAll('input.rp-u'), function(e){ if(e.className.indexOf('rp-u-id')<0) e.value=''; });
+  } else {
+    body.removeChild(tr);
+  }
+  rpCalc();
+}
+
+function rpEnsureUnit(){
+  var body=document.getElementById('rp-un-body');
+  if(body && body.rows.length===0) body.appendChild(_rpUnitRow());
+}
+
+// Cria linhas até igualar a Qtd. montada (nunca apaga linhas já criadas)
+function rpSyncUnits(){
+  var body=document.getElementById('rp-un-body');
+  if(!body) return;
+  var q=parseInt(_rpVal('rp-qtd'),10);
+  if(isNaN(q) || q<1) return;
+  q=Math.min(q,_rpMaxUnits);
+  while(body.rows.length<q) body.appendChild(_rpUnitRow());
+  rpCalc();
+}
+
+function _rpUnits(){
+  var out=[];
+  var rows=document.querySelectorAll('#rp-un-body tr');
+  Array.prototype.forEach.call(rows, function(tr){
+    function raw(cls){ var e=tr.querySelector('.'+cls); return e ? String(e.value).trim() : ''; }
+    function num(cls){
+      var v=raw(cls).replace(',','.');
+      if(v==='') return null;
+      var x=parseFloat(v);
+      return isNaN(x) ? null : x;
+    }
+    out.push({tr:tr, id:raw('rp-u-id'), v:num('rp-u-v'), i:num('rp-u-i'), lm:num('rp-u-lm'), comp:num('rp-u-comp'), ch:num('rp-u-ch')});
+  });
+  return out;
+}
+
+// Cálculos automáticos por peça + estatísticas (média / mín / máx)
 function _rpCalc(){
-  var v=_rpNum('rp-tensao'), i=_rpNum('rp-corrente'), un=_rpVal('rp-corrente-un')||'mA';
+  var un=_rpVal('rp-corrente-un')||'mA';
   var ca=_rpVal('rp-alim')==='CA';
   var fp=1;
-  if(ca){ var f=_rpNum('rp-fp'); fp=(f!==null && f>0) ? f : 1; }
-  var iA=(i===null) ? null : (un==='mA' ? i/1000 : i);
-  var p=(v!==null && iA!==null) ? v*iA*fp : null;
+  if(ca){ var ff=_rpNum('rp-fp'); fp=(ff!==null && ff>0) ? ff : 1; }
   var pnom=_rpNum('rp-pot-nom');
-  var dev=(p!==null && pnom) ? (p-pnom)/pnom*100 : null;
-  var lm=_rpNum('rp-lumens');
-  var efic=(p && lm) ? lm/p : null;
-  return {v:v,i:i,un:un,iA:iA,ca:ca,fp:fp,p:p,pnom:pnom,dev:dev,lm:lm,efic:efic};
+  var units=_rpUnits();
+  units.forEach(function(u){
+    u.iA=(u.i===null) ? null : (un==='mA' ? u.i/1000 : u.i);
+    u.p=(u.v!==null && u.iA!==null) ? u.v*u.iA*fp : null;
+    u.dev=(u.p!==null && pnom) ? (u.p-pnom)/pnom*100 : null;
+    u.efic=(u.p && u.lm) ? u.lm/u.p : null;
+  });
+  function stat(key){
+    var arr=[];
+    units.forEach(function(u){ if(u[key]!==null) arr.push(u[key]); });
+    if(!arr.length) return null;
+    var sum=0; arr.forEach(function(x){ sum+=x; });
+    return {n:arr.length, avg:sum/arr.length, min:Math.min.apply(null,arr), max:Math.max.apply(null,arr)};
+  }
+  var st={v:stat('v'), i:stat('i'), p:stat('p'), dev:stat('dev'), lm:stat('lm'), efic:stat('efic'), comp:stat('comp'), ch:stat('ch')};
+  var devAvg=(st.p && pnom) ? (st.p.avg-pnom)/pnom*100 : null;
+  return {un:un, ca:ca, fp:fp, pnom:pnom, units:units, st:st, devAvg:devAvg};
+}
+
+function _rpRange(st, fn){
+  if(!st) return '\u00a0';
+  if(st.n<2) return '1 peça medida';
+  return 'mín '+fn(st.min)+' · máx '+fn(st.max);
 }
 
 function rpCalc(){
   var c=_rpCalc();
-  var po=document.getElementById('rp-pot-out');
-  var pf=document.getElementById('rp-pot-formula');
-  var dv=document.getElementById('rp-dev-out');
-  if(po) po.textContent = c.p===null ? '—' : _rpFmtP(c.p)+' W';
-  if(pf) pf.textContent = c.ca ? 'P = V × I × FP' : 'P = V × I';
-  if(dv) dv.textContent = c.dev===null ? '—' : (c.dev>0 ? '+' : '')+_rpFmt(c.dev,1,1)+'%';
-  _rpSet('rp-efic', c.efic===null ? '' : _rpFmt(c.efic,1,1));
+  c.units.forEach(function(u){
+    var p=u.tr.querySelector('.rp-u-p'), d=u.tr.querySelector('.rp-u-dev'), e=u.tr.querySelector('.rp-u-ef');
+    if(p) p.textContent = u.p===null ? '—' : _rpFmtP(u.p);
+    if(d) d.textContent = u.dev===null ? '—' : (u.dev>0 ? '+' : '')+_rpFmt(u.dev,1,1)+'%';
+    if(e) e.textContent = u.efic===null ? '—' : _rpFmt(u.efic,1,1);
+  });
+  var th=document.getElementById('rp-th-i');
+  if(th) th.textContent='Corrente ('+c.un+')';
+  function put(id,t){ var el=document.getElementById(id); if(el) el.textContent=t; }
+  var f3=function(x){ return _rpFmt(x,0,3); };
+  put('rp-k-v',   c.st.v ? f3(c.st.v.avg)+' V' : '—');
+  put('rp-k-v-s', _rpRange(c.st.v, f3));
+  put('rp-k-i',   c.st.i ? f3(c.st.i.avg)+' '+c.un : '—');
+  put('rp-k-i-s', _rpRange(c.st.i, f3));
+  put('rp-k-p',   c.st.p ? _rpFmtP(c.st.p.avg)+' W' : '—');
+  put('rp-k-p-s', c.st.p ? (c.st.p.n<2 ? (c.ca ? 'P = V × I × FP' : 'P = V × I') : _rpRange(c.st.p, _rpFmtP)) : (c.ca ? 'P = V × I × FP' : 'P = V × I'));
+  put('rp-k-dev', c.devAvg===null ? '—' : (c.devAvg>0 ? '+' : '')+_rpFmt(c.devAvg,1,1)+'%');
 }
 
 // ── Fotos ───────────────────────────────────────────────
@@ -9493,6 +9629,10 @@ function rpLimpar(){
   _rpFotos=[];
   _rpSet('rp-data', _rpToday());
   _rpSet('rp-fp', '1');
+  var ub=document.getElementById('rp-un-body');
+  if(ub) ub.innerHTML='';
+  _rpUnitSeq=0;
+  rpEnsureUnit();
   rpRenderFotos();
   rpToggleAlim();
 }
@@ -9503,7 +9643,6 @@ function _rpColetar(){
     pn:_rpVal('rp-pn'), desc:_rpVal('rp-desc'), cliente:_rpVal('rp-cliente'), projeto:_rpVal('rp-projeto'),
     qtd:_rpVal('rp-qtd'), lote:_rpVal('rp-lote'), resp:_rpVal('rp-resp'), data:_rpVal('rp-data'),
     ledQtd:_rpVal('rp-led-qtd'), tcor:_rpNum('rp-tcor'), ip:_rpVal('rp-ip'),
-    comp:_rpNum('rp-comp'), chComp:_rpNum('rp-chicote-comp'),
     bitola:_rpVal('rp-bitola'), corFios:_rpVal('rp-cor-fios'), chDet:_rpVal('rp-chicote-det'),
     resultado:_rpVal('rp-resultado'), obs:_rpVal('rp-obs')
   };
@@ -9638,6 +9777,66 @@ function rpGerarPDF(){
       y+=2;
     }
 
+    // tabela de medições por peça (+ média / mín / máx)
+    function unitTable(units, c){
+      function has(key){ var r=false; units.forEach(function(u){ if(u[key]!==null) r=true; }); return r; }
+      var cols=[{k:'id', t:'Peça'}];
+      cols.push({k:'v', t:'Tensão (V)', f:function(x){ return _rpFmt(x,0,3); }});
+      cols.push({k:'i', t:'Corrente ('+c.un+')', f:function(x){ return _rpFmt(x,0,3); }});
+      cols.push({k:'p', t:'Potência (W)', f:_rpFmtP, b:true});
+      if(c.pnom!==null) cols.push({k:'dev', t:'Desvio', f:function(x){ return (x>0?'+':'')+_rpFmt(x,1,1)+'%'; }});
+      if(has('lm')){
+        cols.push({k:'lm', t:'Fluxo (lm)', f:function(x){ return _rpFmt(x,0,1); }});
+        cols.push({k:'efic', t:'Eficácia (lm/W)', f:function(x){ return _rpFmt(x,1,1); }});
+      }
+      if(has('comp')) cols.push({k:'comp', t:'Comp. lâmpada (mm)', f:function(x){ return _rpFmt(x,0,1); }});
+      if(has('ch'))   cols.push({k:'ch',   t:'Comp. chicote (mm)', f:function(x){ return _rpFmt(x,0,1); }});
+      var w0=30, wn=(CW-w0)/(cols.length-1);
+      function cx(j){ return j===0 ? M : M+w0+(j-1)*wn; }
+      function cw(j){ return j===0 ? w0 : wn; }
+      function head(){
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(7);
+        var hl=cols.map(function(cc,j){ return pdf.splitTextToSize(cc.t, cw(j)-3); });
+        var mx=1; hl.forEach(function(a){ if(a.length>mx) mx=a.length; });
+        var h=mx*3.2+3.4;
+        need(h+7);
+        pdf.setFillColor(220,230,242); pdf.rect(M,y,CW,h,'F');
+        pdf.setFont('helvetica','bold'); pdf.setFontSize(7); pdf.setTextColor(0,0,0);
+        hl.forEach(function(a,j){ a.forEach(function(ln,k){ pdf.text(ln, cx(j)+1.5, y+4.2+k*3.2); }); });
+        pdf.setDrawColor(0,0,0); pdf.setLineWidth(0.3); pdf.line(M,y+h,M+CW,y+h);
+        y+=h;
+      }
+      function drawRow(get, shaded){
+        if(y+6.4>BOT){ pdf.addPage(); header(); head(); }
+        if(shaded){ pdf.setFillColor(240,244,250); pdf.rect(M,y,CW,6.4,'F'); }
+        pdf.setFontSize(8.5); pdf.setTextColor(0,0,0);
+        cols.forEach(function(cc,j){
+          pdf.setFont('helvetica', (cc.b||shaded||j===0) ? 'bold' : 'normal');
+          pdf.text(pdf.splitTextToSize(String(get(cc,j)), cw(j)-3)[0], cx(j)+1.5, y+4.4);
+        });
+        pdf.setDrawColor(200,200,200); pdf.setLineWidth(0.2); pdf.line(M,y+6.4,M+CW,y+6.4);
+        y+=6.4;
+      }
+      head();
+      units.forEach(function(u,idx){
+        drawRow(function(cc,j){
+          if(j===0) return u.id || ('Peça '+(idx+1));
+          var val=u[cc.k];
+          return val===null ? '—' : cc.f(val);
+        }, false);
+      });
+      if(units.length>1){
+        [['Média','avg'],['Mínimo','min'],['Máximo','max']].forEach(function(sk){
+          drawRow(function(cc,j){
+            if(j===0) return sk[0];
+            var st=c.st[cc.k];
+            return st ? cc.f(st[sk[1]]) : '—';
+          }, true);
+        });
+      }
+      y+=4;
+    }
+
     header();
 
     // 1. Identificação
@@ -9648,40 +9847,39 @@ function rpGerarPDF(){
       {l:'Responsável pelo ensaio', v:d.resp, span:2}, {l:'Data do ensaio', v:_rpDataBR(d.data)}
     ], 4);
 
-    // 2. Medições elétricas
-    secTitle('2 · Medições elétricas');
+    // 2. Medições por peça
+    secTitle('2 · Medições por peça');
+    var U=c.units.filter(function(u){ return u.v!==null || u.i!==null || u.lm!==null || u.comp!==null || u.ch!==null; });
+    var multi=U.length>1, S=c.st;
     boxes([
-      {l:'Tensão medida',    v:c.v===null ? '—' : _rpFmt(c.v,0,3), u:c.v===null ? '' : 'V'},
-      {l:'Corrente medida',  v:c.i===null ? '—' : _rpFmt(c.i,0,3), u:c.i===null ? '' : c.un},
-      {l:'Potência calculada', v:c.p===null ? '—' : _rpFmtP(c.p), u:c.p===null ? '' : 'W', hi:true},
+      {l:multi ? 'Tensão média' : 'Tensão medida',        v:S.v ? _rpFmt(S.v.avg,0,3) : '—', u:S.v ? 'V' : ''},
+      {l:multi ? 'Corrente média' : 'Corrente medida',    v:S.i ? _rpFmt(S.i.avg,0,3) : '—', u:S.i ? c.un : ''},
+      {l:multi ? 'Potência média' : 'Potência calculada', v:S.p ? _rpFmtP(S.p.avg) : '—',    u:S.p ? 'W' : '', hi:true, s:(c.ca ? 'V × I × FP' : 'V × I')},
       {l:'Alimentação', v:c.ca ? 'CA' : 'CC', s:c.ca ? 'FP '+_rpFmt(c.fp,2,2) : ''}
     ]);
-    var elet=[];
-    if(c.pnom!==null) elet.push({l:'Potência nominal', v:_rpFmtP(c.pnom)+' W'});
-    if(c.dev!==null)  elet.push({l:'Desvio vs nominal', v:(c.dev>0?'+':'')+_rpFmt(c.dev,1,1)+'%'});
-    if(elet.length) grid(elet, 4);
+    if(U.length) unitTable(U, c);
+    var elet=[{l:'Peças medidas', v:String(U.length)}];
+    if(c.pnom!==null)    elet.push({l:'Potência nominal', v:_rpFmtP(c.pnom)+' W'});
+    if(c.devAvg!==null)  elet.push({l:multi ? 'Desvio médio vs nominal' : 'Desvio vs nominal', v:(c.devAvg>0?'+':'')+_rpFmt(c.devAvg,1,1)+'%'});
+    grid(elet, 4);
     need(5);
     pdf.setFont('helvetica','italic'); pdf.setFontSize(7); pdf.setTextColor(120,120,120);
-    pdf.text('Potência calculada a partir da tensão e da corrente medidas: '+(c.ca ? 'P = V x I x FP' : 'P = V x I')+'.', M, y+2.5);
+    pdf.text('Potência de cada peça calculada a partir da tensão e da corrente medidas: '+(c.ca ? 'P = V x I x FP' : 'P = V x I')+'.', M, y+2.5);
     y+=6;
 
     // 3. Características do LED (somente se houver algo preenchido)
     var led=[];
     if(d.ledQtd)        led.push({l:'Qtd. de LEDs', v:d.ledQtd});
     if(d.tcor!==null)   led.push({l:'Temperatura de cor', v:_rpFmt(d.tcor,0,0)+' K'});
-    if(c.lm!==null)     led.push({l:'Fluxo luminoso medido', v:_rpFmt(c.lm,0,1)+' lm'});
-    if(c.efic!==null)   led.push({l:'Eficácia', v:_rpFmt(c.efic,1,1)+' lm/W'});
     if(d.ip)            led.push({l:'Grau de proteção', v:d.ip});
     if(led.length){ secTitle('3 · Características do LED'); grid(led, 4); }
 
-    // 4. Dimensional e chicote
-    secTitle('4 · Dimensional e chicote');
-    grid([
-      {l:'Comprimento total da lâmpada', v:d.comp===null ? '' : _rpFmt(d.comp,0,1)+' mm'},
-      {l:'Comprimento do chicote', v:d.chComp===null ? '' : _rpFmt(d.chComp,0,1)+' mm'},
-      {l:'Bitola dos fios', v:d.bitola},
-      {l:'Cor dos fios', v:d.corFios}
-    ], 4);
+    // 4. Chicote
+    secTitle('4 · Chicote');
+    var fios=[];
+    if(d.bitola)  fios.push({l:'Bitola dos fios', v:d.bitola, span:2});
+    if(d.corFios) fios.push({l:'Cor dos fios', v:d.corFios, span:2});
+    if(fios.length) grid(fios, 4);
     subLabel('Modelo do chicote');
     checks(d.chicote, 3);
     if(d.chDet) grid([{l:'Detalhe / modelo do chicote', v:d.chDet, span:4}], 4);
