@@ -3482,6 +3482,7 @@ setInterval(_checkSextaFeira, 60000);
           <div class="bom-preview-box" id="b2-desc-preview">—</div>
           <div class="bom-char-bar"><div class="bom-char-fill" id="b2-char-fill" style="width:0%"></div></div>
           <div class="bom-char-count" id="b2-char-count">0 / 60</div>
+          <div class="bf-hint" id="b2-mrp-hint"></div>
         </div>
       </div><!-- /bloco 2 -->
 
@@ -3556,10 +3557,16 @@ setInterval(_checkSextaFeira, 60000);
           <div class="bf-hint" id="b3-led-hint"></div>
         </div>
 
-        <!-- Vf do LED -->
+        <!-- Vf do LED na corrente real da string -->
         <div class="bf">
-          <label>Vf nominal do LED (V)</label>
-          <input type="number" id="b3-vf" placeholder="Ex: 2.95" step="0.01" min="1" oninput="bomB3CalcResistor()">
+          <label>Curva Vf × If do LED (mA : V)</label>
+          <input type="text" id="b3-vf-curve" oninput="bomVfSaveCurve();bomB3CalcResistor()">
+          <div class="bf-hint">Pontos do datasheet no formato corrente(mA):tensão(V), separados por vírgula. A curva é salva por classe de LED neste navegador.</div>
+        </div>
+        <div class="bf">
+          <label>Vf do LED na corrente da string (V)</label>
+          <input type="number" id="b3-vf" placeholder="calculado pela curva" step="0.001" min="1" oninput="this.setAttribute('data-manual',this.value?'1':'');bomB3CalcResistor()">
+          <div class="bf-hint">Preenchido automaticamente pela curva. Digitar aqui força um Vf manual; apagar volta ao automático.</div>
         </div>
 
         <!-- Cálculo automático do resistor -->
@@ -3575,10 +3582,10 @@ setInterval(_checkSextaFeira, 60000);
               <div id="b3-r-pot" style="font-size:13px;font-weight:700;color:var(--txt)">—</div>
             </div>
           </div>
-          <div style="font-size:9px;color:var(--g500);margin-top:6px" id="b3-r-formula">Preencha Tensão, Potência, LEDs e Vf</div>
+          <div style="font-size:9px;color:var(--g500);margin-top:6px" id="b3-r-formula">Preencha Tensão, Potência, S e P</div>
           <div class="bf" style="margin-top:8px;margin-bottom:0">
             <label>PN Resistor</label>
-            <input type="text" id="b3-res-pn" placeholder="Ex: 31010397800100" oninput="this.value=this.value.toUpperCase();bomLookupPnHint(this,'b3-res-hint')">
+            <input type="text" id="b3-res-pn" placeholder="Ex: 31010397800100" oninput="this.value=this.value.toUpperCase();bomLookupPnHint(this,'b3-res-hint');bomB3CalcResistor()">
             <div class="bf-hint" id="b3-res-hint"></div>
           </div>
         </div>
@@ -3957,6 +3964,7 @@ setInterval(_checkSextaFeira, 60000);
         hx.className='bf-hint bf-warn';
       }
     }
+      bomB2MrpHint();
   }
 
   // ═══════════════════════════════════════════════════════════════════════════
@@ -3989,10 +3997,10 @@ setInterval(_checkSextaFeira, 60000);
     var entry=_bld[cls]&&_bld[cls][cct];
     if(entry){
       if(pnEl)pnEl.value=entry.pn;
-      if(hint){hint.textContent='✓ '+entry.desc;hint.className='bf-hint bf-ok';}
-      // preenche Vf automaticamente
-      var vfEl=document.getElementById('b3-vf');
-      if(vfEl&&entry.vf)vfEl.value=entry.vf;
+      var mrpD=bomMrpDesc(entry.pn);
+      if(hint){hint.textContent='✓ '+(mrpD||entry.desc)+(mrpD?'':'  (descrição padrão — PN não encontrado na MRP)');hint.className='bf-hint bf-ok';}
+      // curva Vf × If da classe (salva neste navegador) → Vf na corrente real
+      bomVfLoadCurve(cls);
       bomB3CalcResistor();
     } else {
       if(pnEl)pnEl.value='';
@@ -4008,34 +4016,212 @@ setInterval(_checkSextaFeira, 60000);
     var pot  = parseFloat(document.getElementById('b1-potencia').value)||0;
     var s    = parseInt(document.getElementById('b3-serie').value)||0;
     var p    = parseInt(document.getElementById('b3-paralelo').value)||0;
-    var vf   = parseFloat(document.getElementById('b3-vf').value)||0;
+    var vfEl = document.getElementById('b3-vf');
+    var manual = (vfEl&&vfEl.getAttribute('data-manual')==='1') ? (parseFloat(vfEl.value)||0) : 0;
     var rEl  = document.getElementById('b3-r-valor');
     var pEl  = document.getElementById('b3-r-pot');
     var fEl  = document.getElementById('b3-r-formula');
-    if(!rEl)return;
-    if(!vcc||!pot||!s||!p||!vf){
+    var hEl  = document.getElementById('b3-res-hint');
+    var pnIn = document.getElementById('b3-res-pn');
+    var autoHint = !!(hEl&&pnIn&&!pnIn.value.trim());   // dica automática só sem PN digitado
+    function setHint(t,cls){ if(autoHint){ hEl.textContent=t; hEl.className='bf-hint'+(cls?' '+cls:''); } }
+    if(!rEl) return;
+    var c = bomResCalc(vcc,pot,s,p,manual,bomVfCurveText());
+    if(!c.ok){
       rEl.textContent='—'; pEl.textContent='—';
-      if(fEl)fEl.textContent='Preencha Tensão, Potência, S, P e Vf do LED';
+      if(fEl) fEl.textContent = c.why==='curva' ? 'Curva Vf × If inválida (use mA:V separados por vírgula)' : 'Preencha Tensão, Potência, S e P';
+      setHint('');
+      bomB2MrpHint();
       return;
     }
-    // Corrente total da placa
-    var i_total = pot / vcc;              // A
-    // Corrente por branch (paralelo)
-    var i_branch = i_total / p;           // A
-    // Tensão nos LEDs em série
-    var vf_string = vf * s;              // V
-    // Tensão no resistor
-    var vR = vcc - vf_string;            // V
-    // Resistência
-    var R = vR > 0 ? vR / i_branch : 0; // Ω
-    // Potência no resistor
-    var pR = i_branch * i_branch * R;    // W
-
-    rEl.textContent = R>0 ? R.toFixed(1)+' Ω' : 'Inválido';
-    pEl.textContent = pR>0 ? pR.toFixed(4)+' W' : '—';
+    if(!manual && vfEl) vfEl.value = c.vf.toFixed(3);
+    var std = c.R>0 ? bomStdResistor(c.R) : 0;
+    rEl.textContent = c.R>0 ? c.R.toFixed(1)+' Ω'+(std?'  →  '+std+'R (E24)':'') : 'Inválido';
+    pEl.textContent = c.pR>0 ? c.pR.toFixed(4)+' W' : '—';
     if(fEl){
-      fEl.textContent='Vcc='+vcc+'V | Vf_str='+vf_string.toFixed(2)+'V | VR='+vR.toFixed(2)+'V | I_branch='+i_branch.toFixed(4)+'A';
+      fEl.textContent='Vcc='+vcc+'V | I_total='+(c.iTot*1000).toFixed(1)+'mA | I_string='+c.imA.toFixed(1)+'mA | Vf@'+c.imA.toFixed(1)+'mA='+c.vf.toFixed(3)+'V ('+c.src+') | Vf_str='+(c.vf*s).toFixed(2)+'V | VR='+c.vR.toFixed(2)+'V';
     }
+    // PN do resistor: procura na MRP a descrição com o valor
+    if(std>0){
+      if(!bomMrpLoaded()) setHint('MRP não carregada — resistor '+std+'R ficará TBD','bf-warn');
+      else {
+        var f=bomFindResistor(std);
+        if(f.length) setHint('✓ MRP: '+f[0].pn+' — '+f[0].desc+(f.length>1?'  (+'+(f.length-1)+' alternativa'+(f.length>2?'s':'')+')':''),'bf-ok');
+        else setHint('Nenhum resistor SMD 1206 de '+std+'R na MRP → TBD','bf-warn');
+      }
+    } else setHint('');
+    bomB2MrpHint();
+  }
+
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // BUSCAS NA MRP (descrição de LED, resistor e PCI)
+  // ═══════════════════════════════════════════════════════════════════════════
+  function bomMrpAll(){
+    var out=[], seen={};
+    if(window._mrp){
+      for(var k in _mrp){
+        if(!_mrp.hasOwnProperty(k)) continue;
+        var e=_mrp[k], d=e&&e.desc;
+        if(d){ out.push({pn:String(k),desc:String(d),saldo:parseFloat(e.saldo_t)||0}); seen[k]=1; }
+      }
+    }
+    if(window._descMap){
+      for(var m in _descMap){
+        if(!_descMap.hasOwnProperty(m)||seen[m]||!_descMap[m]) continue;
+        out.push({pn:String(m),desc:String(_descMap[m]),saldo:0});
+      }
+    }
+    return out;
+  }
+  function bomMrpLoaded(){ return !!(window._mrp&&Object.keys(_mrp).length); }
+  // Descrição oficial de um PN (MRP primeiro, depois mapa de descrições)
+  function bomMrpDesc(pn){
+    if(!pn) return '';
+    var key=String(pn).trim(), up=key.toUpperCase(), k;
+    if(window._mrp){
+      if(_mrp[key]&&_mrp[key].desc) return String(_mrp[key].desc);
+      for(k in _mrp){ if(_mrp.hasOwnProperty(k)&&String(k).toUpperCase()===up&&_mrp[k]&&_mrp[k].desc) return String(_mrp[k].desc); }
+    }
+    if(window._descMap){
+      if(_descMap[key]) return String(_descMap[key]);
+      for(k in _descMap){ if(_descMap.hasOwnProperty(k)&&String(k).toUpperCase()===up&&_descMap[k]) return String(_descMap[k]); }
+    }
+    return '';
+  }
+
+  // Valor em ohms de uma descrição: 82R, 4R7, 1K, 1K2, 2M2, R47, "82 OHM"
+  function bomParseResOhm(desc){
+    var mult={R:1,K:1e3,M:1e6};
+    var toks=String(desc).toUpperCase().split(/[\s,;\/()]+/);
+    for(var i=0;i<toks.length;i++){
+      var t=toks[i], m;
+      if((m=t.match(/^(\d+)(R|K|M)(\d+)$/))) return parseFloat(m[1]+'.'+m[3])*mult[m[2]];
+      if((m=t.match(/^(\d+(?:[.,]\d+)?)(R|K|M)$/))) return parseFloat(m[1].replace(',','.'))*mult[m[2]];
+      if((m=t.match(/^R(\d+)$/))) return parseFloat('0.'+m[1]);
+      if((m=t.match(/^(\d+(?:[.,]\d+)?)(OHMS?|Ω)$/))) return parseFloat(m[1].replace(',','.'));
+    }
+    return null;
+  }
+  // Resistores SMD 1206 da MRP com o valor pedido. Ordem: menor tolerância, maior saldo.
+  function bomFindResistor(rStd){
+    var out=[];
+    if(!rStd||!(rStd>0)) return out;
+    bomMrpAll().forEach(function(it){
+      var d=it.desc.toUpperCase();
+      if(d.indexOf('RESISTOR')<0||!/(^|[^0-9])1206([^0-9]|$)/.test(d)) return;
+      var v=bomParseResOhm(d);
+      if(v===null||Math.abs(v-rStd)>rStd*0.001) return;
+      var tm=d.match(/(\d+(?:[.,]\d+)?)\s*%/);
+      out.push({pn:it.pn,desc:it.desc,saldo:it.saldo,tol:tm?parseFloat(tm[1].replace(',','.')):99});
+    });
+    out.sort(function(a,b){ return (a.tol-b.tol)||(b.saldo-a.saldo)||(a.pn<b.pn?-1:1); });
+    return out;
+  }
+
+  // Parâmetros da PCI atual (mesma regra usada em bomGenerate)
+  function bomPcbQuery(){
+    function g(id){ var e=document.getElementById(id); return e?e.value:''; }
+    var matVal=g('b2-material'), smVal=g('b2-soldermask'), camVal=g('b2-camadas');
+    var matCode=matVal?matVal.split('|')[0]:'5', smCode=smVal?smVal.split('|')[0]:'W', camCode=camVal?camVal.split('|')[0]:'FS';
+    var dimX=(window._mec&&_mec.pciUnd>0)?_mec.pciUnd:parseFloat(g('b2-dim-x'));
+    var nPCI=(window._mec&&_mec.nPCI>0)?_mec.nPCI:1;
+    var ledsTot=parseInt(g('b1-led-qty'))||0, serie=parseInt(g('b3-serie'))||0, paralelo=parseInt(g('b3-paralelo'))||0;
+    return {
+      pnBase:bomGetPcbPnBase(matCode,camCode), prefix:matCode+smCode+camCode+'01',
+      x:dimX, y:parseFloat(g('b2-dim-y')), t:parseFloat(g('b2-thick')||'1'),
+      leds:Math.round(ledsTot/nPCI)||ledsTot,
+      par:(paralelo&&nPCI>1)?Math.round(paralelo/nPCI):paralelo, ser:serie
+    };
+  }
+  // PCI já cadastrada na MRP: mesmas dimensões, nº de LEDs e configuração P×S
+  function bomFindPcb(q){
+    var out=[];
+    if(!q||!(q.x>0)||!(q.y>0)||!(q.t>0)||!q.leds||!q.par||!q.ser) return out;
+    bomMrpAll().forEach(function(it){
+      if(String(it.pn).indexOf(q.pnBase)!==0) return;
+      var d=it.desc.toUpperCase().replace(/,/g,'.');
+      var tk=d.split(/\s+/)[0];
+      // prefixo (material+máscara+camadas+01) precisa ser o mesmo quando a descrição o traz
+      if(/^\d[A-Z]{3}\d{2}$/.test(tk)&&tk!==q.prefix) return;
+      var dm=d.match(/(\d+(?:\.\d+)?)\s*X\s*(\d+(?:\.\d+)?)\s*X\s*(\d+(?:\.\d+)?)\s*MM/);
+      if(!dm) return;
+      if(Math.abs(parseFloat(dm[1])-q.x)>0.05||Math.abs(parseFloat(dm[2])-q.y)>0.05||Math.abs(parseFloat(dm[3])-q.t)>0.05) return;
+      var ld=d.match(/(\d+)\s*LD(?![A-Z])/);
+      if(!ld||parseInt(ld[1],10)!==q.leds) return;
+      var sp=d.match(/(\d+)\s*P\s*(\d+)\s*S(?![A-Z])/);
+      if(!sp||parseInt(sp[1],10)!==q.par||parseInt(sp[2],10)!==q.ser) return;
+      out.push({pn:it.pn,desc:it.desc,saldo:it.saldo,pref:(tk===q.prefix?0:1)});
+    });
+    out.sort(function(a,b){ return (a.pref-b.pref)||(b.saldo-a.saldo)||(a.pn<b.pn?-1:1); });
+    return out;
+  }
+  function bomB2MrpHint(){
+    var el=document.getElementById('b2-mrp-hint');
+    if(!el) return;
+    var q=bomPcbQuery();
+    if(!(q.x>0)||!(q.y>0)||!q.leds||!q.par||!q.ser){ el.textContent=''; el.className='bf-hint'; return; }
+    if(!bomMrpLoaded()){ el.textContent='MRP não carregada — a PCI sairá como '+q.pnBase+'tbd'; el.className='bf-hint bf-warn'; return; }
+    var f=bomFindPcb(q);
+    if(f.length){
+      el.textContent='✓ MRP: '+f[0].pn+' — '+f[0].desc+(f.length>1?'  (+'+(f.length-1)+' alternativa'+(f.length>2?'s':'')+')':'');
+      el.className='bf-hint bf-ok';
+    } else {
+      el.textContent='Sem PCI equivalente na MRP ('+q.x+'×'+q.y+'×'+q.t+' mm, '+q.leds+'LD, '+q.par+'P'+q.ser+'S) → '+q.pnBase+'tbd';
+      el.className='bf-hint bf-warn';
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Vf DO LED NA CORRENTE REAL DA STRING (curva Vf × If)
+  // ═══════════════════════════════════════════════════════════════════════════
+  // Curva padrão ESTIMADA (LED 2835 ~3V): substitua pelos pontos do datasheet de cada classe.
+  var BOM_VF_CURVE_DEFAULT='10:2.55, 20:2.70, 40:2.85, 60:2.93, 80:3.00, 100:3.05, 150:3.15';
+  function bomVfParseCurve(txt){
+    var pts=[];
+    String(txt||'').split(/[,;\n]+/).forEach(function(p){
+      var m=p.trim().match(/^(\d+(?:[.,]\d+)?)\s*[:=]\s*(\d+(?:[.,]\d+)?)$/);
+      if(m) pts.push([parseFloat(m[1].replace(',','.')),parseFloat(m[2].replace(',','.'))]);
+    });
+    pts.sort(function(a,b){ return a[0]-b[0]; });
+    return pts;
+  }
+  // interpolação linear entre os pontos (extrapola com o segmento da ponta)
+  function bomVfAt(imA,txt){
+    var pts=bomVfParseCurve(txt);
+    if(pts.length<2) return null;
+    var i=0;
+    while(i<pts.length-2&&imA>pts[i+1][0]) i++;
+    var a=pts[i], b=pts[i+1];
+    return a[1]+(b[1]-a[1])*(imA-a[0])/(b[0]-a[0]);
+  }
+  function bomVfCurveText(){
+    var el=document.getElementById('b3-vf-curve');
+    if(!el) return BOM_VF_CURVE_DEFAULT;
+    if(!el.value.trim()) el.value=BOM_VF_CURVE_DEFAULT;
+    return el.value;
+  }
+  function bomVfLoadCurve(cls){
+    var el=document.getElementById('b3-vf-curve');
+    if(!el) return;
+    var v='';
+    try{ v=localStorage.getItem('audax_vfcurve_'+(cls||''))||''; }catch(e){}
+    el.value=v||BOM_VF_CURVE_DEFAULT;
+  }
+  function bomVfSaveCurve(){
+    var el=document.getElementById('b3-vf-curve'), cl=document.getElementById('b3-classe');
+    if(!el||!cl||!cl.value) return;
+    try{ localStorage.setItem('audax_vfcurve_'+cl.value, el.value); }catch(e){}
+  }
+  // Resistor da string: corrente total → corrente por string → Vf nessa corrente → R
+  function bomResCalc(vcc,pot,s,p,vfManual,curveTxt){
+    if(!vcc||!pot||!s||!p) return {ok:false,why:'dados'};
+    var iTot=pot/vcc, iBr=iTot/p, imA=iBr*1000, vf, src;
+    if(vfManual>0){ vf=vfManual; src='manual'; }
+    else { vf=bomVfAt(imA,curveTxt); src='curva'; }
+    if(vf===null||!(vf>0)) return {ok:false,why:'curva'};
+    var vR=vcc-vf*s, R=vR>0?vR/iBr:0, pR=iBr*iBr*R;
+    return {ok:true,iTot:iTot,iBr:iBr,imA:imA,vf:vf,src:src,vR:vR,R:R,pR:pR};
   }
 
   function bomLookupPnHint(el,hintId){
@@ -4070,7 +4256,8 @@ setInterval(_checkSextaFeira, 60000);
     ['b1-char-count','b2-char-count'].forEach(function(id){
       var el=document.getElementById(id); if(el)el.textContent='0 / 60';
     });
-    ['b1-cut-hint','b3-led-hint','b3-res-hint','b3-r-formula'].forEach(function(id){
+    var vfClr=document.getElementById('b3-vf'); if(vfClr) vfClr.removeAttribute('data-manual');
+    ['b1-cut-hint','b3-led-hint','b3-res-hint','b3-r-formula','b2-mrp-hint'].forEach(function(id){
       var el=document.getElementById(id); if(el){el.textContent='';el.className='bf-hint';}
     });
     var badge=document.getElementById('b3-sp-status');
@@ -4184,19 +4371,21 @@ setInterval(_checkSextaFeira, 60000);
     var spPart2151 = (paraPerPci2151&&serie)?(paraPerPci2151+'P'+serie+'S'):'?P?S';
     var desc2151 = [prefix2151,matNome,fmtNome,dims2151,ldPart2151,spPart2151,pkg,'C/'+pcbQty].join(' ').substring(0,60);
 
-    // — cálculo resistor —
-    var rOhm=0, rW=0, rDesc='', rPn=resPnManual||'tbd', rQty=paralelo||1;
-    if(tensao&&potencia&&serie&&paralelo&&vf){
-      var vcc=parseFloat(tensao), pot=parseFloat(potencia);
-      var i_total=pot/vcc, i_branch=i_total/paralelo;
-      var vf_str=vf*serie, vR=vcc-vf_str;
-      rOhm=vR>0?(vR/i_branch):0;
-      rW=i_branch*i_branch*rOhm;
-    }
+    // — cálculo resistor: Vf na corrente real da string + PN na MRP —
+    var rOhm=0, rW=0, rDesc='', rPn=resPnManual||'tbd', rQty=paralelo||1, rStd=0;
+    var vfEl2=document.getElementById('b3-vf');
+    var vfMan=(vfEl2&&vfEl2.getAttribute('data-manual')==='1')?(parseFloat(vfEl2.value)||0):0;
+    var rc=(tensao&&potencia&&serie&&paralelo)?bomResCalc(parseFloat(tensao),parseFloat(potencia),serie,paralelo,vfMan,bomVfCurveText()):null;
+    if(rc&&rc.ok){ rOhm=rc.R; rW=rc.pR; }
     if(rOhm>0){
-      var rStd=bomStdResistor(rOhm);
-      rDesc='RESISTOR SMD '+rStd+'R 1206 1/4W 5%';
-      if(!resPnManual) rPn='tbd'; // sem PN automático, usuário escolhe
+      rStd=bomStdResistor(rOhm);
+      rDesc='RESISTOR SMD '+rStd+'R 1206 1% 1/4W';
+      if(resPnManual){
+        var rmd=bomMrpDesc(resPnManual); if(rmd) rDesc=rmd;
+      } else {
+        var rf=bomFindResistor(rStd);
+        if(rf.length){ rPn=rf[0].pn; rDesc=rf[0].desc; } else { rPn='tbd'; }
+      }
     } else {
       rDesc='RESISTOR SMD TBD';
     }
@@ -4212,16 +4401,17 @@ setInterval(_checkSextaFeira, 60000);
     // — LED —
     var ledEntry=(cls&&cct)?(_bld[cls]&&_bld[cls][cct]):null;
     var ledPn  = ledPnManual||(ledEntry?ledEntry.pn:'tbd');
-    var ledDesc= ledEntry?ledEntry.desc:('LED 2835 '+(cct||'')+'K '+(cls||''));
+    var ledDescFallback= ledEntry?ledEntry.desc:('LED 2835 '+(cct||'')+'K '+(cls||''));
+    var ledDesc= bomMrpDesc(ledPn)||ledDescFallback;   // descrição conforme MRP
 
     // ═══════════════ MONTA ROWS ═══════════════════════════════════════════
     // Estrutura da tabela Audax:
     // cod80 | desc80 | Codigo2 | Descricao3 | QTDE | OBS
     var rows=[];
     function grp(label){rows.push({grp:true,label:label});}
-    function row(cod2,desc3,qty,obs2,tbd){
+    function row(cod2,desc3,qty,obs2,tbd,qtyFormula){
       var isTbd=tbd||(!cod2||cod2==='tbd'||cod2.toLowerCase().includes('tbd'));
-      rows.push({cod2:cod2||'tbd',desc3:desc3||'',qty:qty,obs:obs2||'',tbd:isTbd});
+      rows.push({cod2:cod2||'tbd',desc3:desc3||'',qty:qty,obs:obs2||'',tbd:isTbd,qtyFormula:qtyFormula||''});
     }
 
     // PROJETO (linha-cabeçalho do produto — sem Codigo2)
@@ -4251,47 +4441,46 @@ setInterval(_checkSextaFeira, 60000);
     var pesoPerfilKg = resinaQtyVal; // peso ≈ resina consumida
     var piPerfilDesc = ('S/C PERFIL '+perfilNome+' PC '+(isLeitoso?'LEITOSO':'CRISTAL')+
                         ' FURADO P='+pesoPerfilKg.toFixed(3)+'KG L='+comprPerfil+'MM').substring(0,60);
-    row('9141tbd', piPerfilDesc, 1, 'Criar no ERP', true);
-
-    // Matéria-prima bruta (barra)
-    if(perfilInfo&&comp>0){
-      var cutQty   = parseFloat((comp/perfilRawLen).toFixed(4));
-      var rawTbd   = !perfilInfo.pn||perfilInfo.pn==='tbd';
-      row(perfilInfo.pn, perfilInfo.desc.substring(0,60), _fmtQty(cutQty), 'Corte '+comp+'mm / barra '+perfilRawLen+'mm', rawTbd);
-    }
+    row('9141tbd', piPerfilDesc, 1, '', true);
 
     // Resina PC cristal (sempre)
     row('82401602600100','CHIMEI WONDERLITE PC-110K RESINA CHIMEI PC CRISTAL 25KG/BAG',
-        _fmtQty(resinaQtyVal), 'Regra de três: '+comprPerfil+'mm × '+kgPerMM+' kg/mm');
+        _fmtQty(resinaQtyVal), '');
 
     // Masterbatch (apenas perfil leitoso)
     if(isLeitoso){
       var mbQty = parseFloat((resinaQtyVal*0.021).toFixed(5));
       row('82401322200100','CD 25.853/01 - MASTERBATCH BRANCO LEITOSO 2,1%PC 143R',
-          _fmtQty(mbQty), '2,1% da resina ('+resinaQtyVal.toFixed(5)+'kg × 0,021)');
+          _fmtQty(mbQty), '');
     }
 
     // MOD33108 — Mão de obra extrusão
     var mod33Qty = parseFloat((comprPerfil*modPerMM).toFixed(4));
     row('MOD33108','MAO DE OBRA DIRETA - EXTRUSAO BRZ',
-        _fmtQty(mod33Qty), comprPerfil+'mm × '+modPerMM+' h/mm');
+        _fmtQty(mod33Qty), '');
 
     // End cap
     var ecTbd=!ecEntry.pn||ecEntry.pn==='tbd';
-    row(ecEntry.pn, ecEntry.desc.substring(0,60), 2, '2 unid por luminária', ecTbd);
+    row(ecEntry.pn, ecEntry.desc.substring(0,60), 2, '', ecTbd);
 
     // ─── PLACA ──────────────────────────────────────────────────────────────
     grp('PLACA');
     // S/C PCI
     var scPciDesc='S/C PCI '+(cct||'')+(cri?' '+cri+'CRI':'')+' C/'+pcbQty;
-    row('91tbd', scPciDesc.substring(0,60), nPCI_gen, 'Criar no ERP', true);
+    row('91tbd', scPciDesc.substring(0,60), nPCI_gen, '', true);
     // PCB — PN base dinâmico (2151/2142/etc)
-    row(pnBase2151+'tbd', desc2151, nPCI_gen, 'Criar código PCB — base PN: '+pnBase2151, true);
+    var pcbFound=bomFindPcb(bomPcbQuery());
+    if(pcbFound.length){
+      desc2151=pcbFound[0].desc;                       // PN e descrição conforme MRP
+      row(pcbFound[0].pn, pcbFound[0].desc, nPCI_gen, '', false);
+    } else {
+      row(pnBase2151+'tbd', desc2151, nPCI_gen, '', true);   // não existe na MRP → 21xxtbd + descrição padrão
+    }
     // Resistor
-    row(rPn, rDesc.substring(0,60), paralelo||rQty,
-        rOhm>0?('R='+rOhm.toFixed(1)+'Ω, P='+rW.toFixed(4)+'W'):'Calcular', !resPnManual);
+    row(rPn, rDesc, paralelo||rQty,
+        rOhm>0?(paralelo>1?'R1-R'+paralelo:'R1'):'Calcular', false);
     // LED
-    row(ledPn, ledDesc.substring(0,60), ledQtyTot,
+    row(ledPn, ledDesc, ledQtyTot,
         'LD1-LD'+ledQtyTot+(serie&&paralelo?' | '+paralelo+'P'+serie+'S':''), !ledPnManual&&!ledEntry);
 
     // ─── MONTAGEM ───────────────────────────────────────────────────────────
@@ -4313,13 +4502,14 @@ setInterval(_checkSextaFeira, 60000);
     }
     // MODs
     var totalSmd=ledQtyTot+paralelo; // LEDs + resistores
-    var mod10001=Math.ceil(totalSmd/6);
-    var iMax=tensao&&potencia&&paralelo?(parseFloat(potencia)/parseFloat(tensao)/paralelo*1.1):null;
-    var iMin=tensao&&potencia&&paralelo?(parseFloat(potencia)/parseFloat(tensao)/paralelo*0.9):null;
-    var modObs='Soma SMD='+totalSmd+' → ceil/6';
-    if(iMax&&iMin&&tensao) modObs+=' | CV '+tensao+'V @'+((parseFloat(potencia)/parseFloat(tensao))*1000).toFixed(0)+'mA';
-    row('MOD10001','MOD - LINHA MONTAGEM SMD GERAL',mod10001,modObs);
-    row('MOD10002','MOD - LINHA MONTAGEM MECANICA GERAL',25,'Fixo = 25');
+    var mod10001=totalSmd/6;         // fração de hora (sem arredondar), igual à BOM padrão
+    var modObs='';
+    if(tensao&&potencia){
+      var iTotMa=Math.round(parseFloat(potencia)/parseFloat(tensao)*1000);
+      modObs='CV '+tensao+'V - '+iTotMa+'mA // IMIN='+Math.round(iTotMa*0.9)+'mA - IMAX='+Math.round(iTotMa*1.1)+'mA';
+    }
+    row('MOD10001','MOD - LINHA MONTAGEM SMD GERAL',mod10001,modObs,false,'('+ledQtyTot+'+'+paralelo+')/6');
+    row('MOD10002','MOD - LINHA MONTAGEM MECANICA GERAL',25,'');
 
     _lastBom=rows;
     // desc80 = descrição técnica pura (sem PN cliente) — para exibição e escopo
@@ -4530,6 +4720,7 @@ setInterval(_checkSextaFeira, 60000);
 
       var wsData=[];
       var rowStyles=[];
+      var qtyFormulas={};
 
       // Cabeçalho
       wsData.push(['PROJETO','Descricao','Codigo2','Descricao3','QTDE.NECESSARIA','OBSERVACAO']);
@@ -4548,11 +4739,13 @@ setInterval(_checkSextaFeira, 60000);
         var cod2=r.isProjeto?'':(r.tbd?r.cod2||'tbd':r.cod2);
         var desc3=r.isProjeto?'':r.desc3;
         wsData.push([ex.cod80, r.isProjeto?ex.d80:ex.d80, cod2, desc3, qty, r.isProjeto?'':r.obs]);
+        if(r.qtyFormula) qtyFormulas[wsData.length-1]={f:r.qtyFormula,v:(typeof r.qty==='number'?r.qty:parseFloat(r.qty)||0)};
         rowStyles.push([st,st,st,st,stQ,stO]);
       });
 
       // Cria worksheet
       var ws = XL.utils.aoa_to_sheet(wsData);
+      for(var qfi in qtyFormulas){ ws['E'+(parseInt(qfi,10)+1)]={t:'n',v:qtyFormulas[qfi].v,f:qtyFormulas[qfi].f}; }
 
       // Aplica estilos célula a célula
       var colLetters=['A','B','C','D','E','F'];
@@ -4700,49 +4893,59 @@ setInterval(_checkSextaFeira, 60000);
       if(y>200){doc.addPage();y=18;}
       y=sectionTitle('3. Estrutura de Produto (BOM)',y);
 
-      // Cabeçalho tabela BOM
-      doc.setFillColor.apply(doc,BLUE);
-      doc.rect(mg,y,W-2*mg,6,'F');
-      doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
-      var cx=[mg+2,mg+28,mg+92,mg+133,mg+160];
-      var ch=['#','Código','Descrição','Qtde','Obs'];
-      ch.forEach(function(h,i){doc.text(h,cx[i],y+4.3);});
-      y+=7;
+      // Cabeçalho tabela BOM — larguras fixas que somam exatamente a área útil (nada passa da margem)
+      var tw=W-2*mg;
+      var cwid=[8,28,tw-8-28-15-56,15,56];       // #, Código, Descrição, Qtde, Obs
+      var cx=[mg]; for(var cxi=1;cxi<cwid.length;cxi++) cx.push(cx[cxi-1]+cwid[cxi-1]);
+      var padc=1.6;
+      function _bomPdfHead(){
+        doc.setFillColor.apply(doc,BLUE);
+        doc.rect(mg,y,tw,6,'F');
+        doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
+        ['#','Código','Descrição','Qtde','Obs'].forEach(function(h,i){doc.text(h,cx[i]+padc,y+4.3);});
+        y+=7;
+      }
+      _bomPdfHead();
 
       var rowN=0;
       _lastBom.forEach(function(r){
-        if(y>272){doc.addPage();y=18;}
+        if(y>H-24){doc.addPage();y=18;_bomPdfHead();}
         if(r.grp){
           doc.setFillColor(0,63,127);doc.setDrawColor(0,63,127);
-          doc.rect(mg,y-1,W-2*mg,6,'F');
+          doc.rect(mg,y-1,tw,6,'F');
           doc.setFontSize(7.5);doc.setFont('helvetica','bold');doc.setTextColor(255,255,255);
           doc.text('  '+r.label,mg+2,y+3.5);
           y+=7; rowN=0; return;
         }
         if(r.isProjeto){
-          doc.setFillColor(235,243,251);doc.rect(mg,y-1,W-2*mg,6,'F');
+          doc.setFillColor(235,243,251);doc.rect(mg,y-1,tw,6,'F');
           doc.setFontSize(8);doc.setFont('helvetica','bold');doc.setTextColor.apply(doc,BLUE);
-          doc.text(ex.cod80,cx[1],y+3.5);
-          doc.text(ex.d80,cx[2],y+3.5);
+          doc.text(String(ex.cod80),cx[1]+padc,y+3.5);
+          doc.text(doc.splitTextToSize(String(ex.d80||''),tw-cwid[0]-cwid[1]-2*padc)[0],cx[2]+padc,y+3.5);
           y+=7; rowN++; return;
         }
-        var bgAlt=(rowN%2===1);
-        if(bgAlt){doc.setFillColor(248,250,253);doc.rect(mg,y-1,W-2*mg,5.5,'F');}
+        // textos com quebra de linha dentro de cada coluna
         doc.setFontSize(7);doc.setFont('helvetica','normal');
-        doc.setTextColor.apply(doc,r.tbd?[180,110,0]:TXT);
-        doc.text(String(rowN+1),cx[0],y+3.3);
-        var cod2str=String(r.cod2||'tbd')+(r.tbd?' (TBD)':'');
-        var desc3str=String(r.desc3||'').substring(0,38);
+        var codeLines=doc.splitTextToSize(String(r.cod2||'tbd'),cwid[1]-2*padc);
+        if(r.tbd) codeLines.push('(TBD)');
+        var descLines=doc.splitTextToSize(String(r.desc3||''),cwid[2]-2*padc);
+        var obsLines =doc.splitTextToSize(String(r.obs||''),cwid[4]-2*padc);
         var qty=typeof r.qty==='number'&&r.qty%1!==0?r.qty.toFixed(4):String(r.qty||'');
-        var obs=String(r.obs||'').substring(0,30);
-        doc.text(cod2str,cx[1],y+3.3);
-        doc.text(desc3str,cx[2],y+3.3);
-        doc.text(qty,cx[3],y+3.3);
-        doc.text(obs,cx[4],y+3.3);
-        // linha separadora
+        var nl=Math.max(codeLines.length,descLines.length,obsLines.length,1);
+        var rh=nl*3.3+2.6;
+        if(y+rh>H-16){doc.addPage();y=18;_bomPdfHead();}
+        if(rowN%2===1){doc.setFillColor(248,250,253);doc.rect(mg,y-1,tw,rh,'F');}
+        doc.setTextColor.apply(doc,r.tbd?[180,110,0]:TXT);
+        doc.setLineHeightFactor(1.34);
+        doc.text(String(rowN+1),cx[0]+padc,y+3.3);
+        doc.text(codeLines,cx[1]+padc,y+3.3);
+        doc.text(descLines,cx[2]+padc,y+3.3);
+        doc.text(qty,cx[3]+padc,y+3.3);
+        doc.text(obsLines,cx[4]+padc,y+3.3);
+        doc.setLineHeightFactor(1.15);
         doc.setDrawColor.apply(doc,MGRAY);
-        doc.line(mg,y+4.5,W-mg,y+4.5);
-        y+=6; rowN++;
+        doc.line(mg,y+rh-1.2,W-mg,y+rh-1.2);
+        y+=rh; rowN++;
       });
 
       // ── Rodapé ──
